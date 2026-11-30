@@ -74,6 +74,7 @@ async function newText(ctx: Ctx, beforeId?: string, afterId?: string, cue = ''):
   // Use it only if the message is tied to the clicked action (e.g. Send OTP -> OTP has been sent).
   const words = cue.toLowerCase().match(/[a-z]{3,}/g) ?? [];
   const matching = after.find(l => l.length <= 200 && /sent|success|saved|submitted|thank|received|verified|updated|done/i.test(l)
+    && !/\b(?:will|shall|would|can|may)\s+(?:be\s+)?(?:sent|saved|submitted|received|verified|updated|done)\b/i.test(l)
     && words.some(word => l.toLowerCase().includes(word)));
   return matching?.split(/(?<=[.!])\s/)[0];
 }

@@ -67,14 +67,16 @@ async function newText(ctx: Ctx, beforeId?: string, afterId?: string, cue = ''):
   if (!ctx.dom || !afterId) return undefined;
   const before = new Set((await ctx.dom.facts(beforeId))?.lines ?? []);
   const after = (await ctx.dom.facts(afterId))?.lines ?? [];
-  const fresh = after.filter(l => !before.has(l) && l.split(' ').length >= 3 && l.length <= 200);
-  const best = fresh.find(l => /sent|success|saved|submitted|thank|received|verified|updated|done/i.test(l)) ?? fresh[0];
+  const futureResult = /\b(?:will|shall|would|can|may)\s+(?:be\s+)?(?:sent|saved|submitted|received|verified|updated|done)\b|to be sent/i;
+  const isResult = (line: string) => /sent|success|saved|submitted|thank|received|verified|updated|done/i.test(line)
+    && !futureResult.test(line);
+  const fresh = after.filter(l => !before.has(l) && l.split(' ').length >= 3 && l.length <= 200 && !futureResult.test(l));
+  const best = fresh.find(isResult) ?? fresh[0];
   if (best) return best.split(/(?<=[.!])\s/)[0];
   // On a same-URL redirect, a delayed "before" snapshot can already show the success message.
   // Use it only if the message is tied to the clicked action (e.g. Send OTP -> OTP has been sent).
   const words = cue.toLowerCase().match(/[a-z]{3,}/g) ?? [];
-  const matching = after.find(l => l.length <= 200 && /sent|success|saved|submitted|thank|received|verified|updated|done/i.test(l)
-    && !/\b(?:will|shall|would|can|may)\s+(?:be\s+)?(?:sent|saved|submitted|received|verified|updated|done)\b/i.test(l)
+  const matching = after.find(l => l.length <= 200 && isResult(l)
     && words.some(word => l.toLowerCase().includes(word)));
   return matching?.split(/(?<=[.!])\s/)[0];
 }

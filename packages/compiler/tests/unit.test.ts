@@ -47,12 +47,12 @@ test('click risk: Next to the next form page is fill; send/submit and the last b
   expect(classifyClick(fp({ tag: 'a', type: undefined, text: 'Check status' }), { fromUrl: 'http://x/a', isLastClick: false })).toBe('read');
 });
 
-test('same-URL redirect uses the next settled snapshot when navigation had none', () => {
+test('same-URL redirect prefers the next settled snapshot over a stale navigation snapshot', () => {
   const url = 'http://localhost/apply/3';
   const events = [
     { seq: 0, t: 0, type: 'navigate', url, domSnapshotBlobId: 'before' },
     { seq: 1, t: 1, type: 'click', url, target: fp({ type: 'submit', id: 'send_otp', text: 'Send OTP' }) },
-    { seq: 2, t: 2, type: 'navigate', url },
+    { seq: 2, t: 2, type: 'navigate', url, domSnapshotBlobId: 'stale' },
     { seq: 3, t: 3, type: 'input', url, target: fp({ id: 'otp' }), value: '•••', domSnapshotBlobId: 'after' },
   ] as RecordedEvent[];
   expect(planSteps(events, []).find(s => s.event.seq === 1)?.after?.snapshotId).toBe('after');

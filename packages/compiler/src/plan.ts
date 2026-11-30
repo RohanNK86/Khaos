@@ -32,10 +32,11 @@ function outcome(events: RecordedEvent[], i: number): PlannedStep['after'] {
   let nextIndex = i + 1;
   for (; nextIndex < events.length && events[nextIndex]!.type === 'navigate'; nextIndex++) last = events[nextIndex];
   if (last) {
-    // A fast redirect may leave the navigation without a snapshot. The next action on that page
-    // still carries a settled snapshot of the navigation's result.
+    // A fast redirect can leave the navigation snapshot missing or stale. The next action on
+    // the same page carries a settled snapshot of the redirect's result.
     const next = events.slice(nextIndex).find(e => e.url === last.url && e.domSnapshotBlobId);
-    return { url: last.url, navigated: true, snapshotId: last.domSnapshotBlobId ?? next?.domSnapshotBlobId };
+    const samePage = last.url === events[i]!.url;
+    return { url: last.url, navigated: true, snapshotId: samePage ? next?.domSnapshotBlobId ?? last.domSnapshotBlobId : last.domSnapshotBlobId ?? next?.domSnapshotBlobId };
   }
   const e = events[i]!;
   return { url: e.url, navigated: false, snapshotId: e.domSnapshotBlobId };

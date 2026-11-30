@@ -92,6 +92,24 @@ export const StepContractSchema = z
 // ── 6. Tool and Site ─────────────────────────────────────────────────────────
 export const JsonSchemaSchema = z.record(z.string(), z.unknown());
 
+// ── 19. Autopilot (v1.5): eligibility, benefit and application window on a Tool ──
+export const EligibilityRuleSchema = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("lte"), concept: z.string(), value: z.number(), label: z.string() }),
+  z.object({ op: z.literal("gte"), concept: z.string(), value: z.number(), label: z.string() }),
+  z.object({ op: z.literal("in"), concept: z.string(), values: z.array(z.string()).min(1), label: z.string() }),
+  z.object({ op: z.literal("eq"), concept: z.string(), value: z.string(), label: z.string() }),
+  z.object({ op: z.literal("age_between"), min: z.number(), max: z.number(), label: z.string() }),
+]);
+export const BenefitSchema = z.object({
+  amountInr: z.number().int().nonnegative(),
+  per: z.enum(["once", "month", "semester", "year"]),
+  label: z.string(),
+  /** Shown as "demo data" in every UI. */
+  demoData: z.boolean().default(true),
+});
+/** ISO dates. */
+export const WindowSchema = z.object({ opens: z.string(), closes: z.string() });
+
 export const ToolSchema = z
   .object({
     id: z.string(),
@@ -108,6 +126,9 @@ export const ToolSchema = z
     createdFrom: z.string().optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
+    eligibility: z.array(EligibilityRuleSchema).optional(),
+    benefit: BenefitSchema.optional(),
+    window: WindowSchema.optional(),
   })
   .superRefine((t, ctx) => {
     const seen = new Set<string>();
@@ -177,6 +198,8 @@ export const StepTraceSchema = z.object({
   durationMs: z.number(),
   error: z.string().optional(),
   evidenceBlobId: z.string().optional(),
+  /** v1.5: instruction-like text seen on the page (reported only; never changes what the engine does). */
+  warnings: z.array(z.string()).optional(),
 });
 
 export const PreviewItemSchema = z.object({ label: z.string(), value: z.string() });
@@ -186,6 +209,10 @@ export const NeedSchema = z.discriminatedUnion("kind", [
     kind: z.literal("confirmation"),
     stepId: z.string(),
     preview: z.array(PreviewItemSchema),
+    /** v1.5: sha256 hex of canonicalJson({ runId, stepId, toolId, toolVersion, preview }) (see previewDigest). */
+    digest: z.string().optional(),
+    /** v1.5: "human" = only a passkey seal may approve this step. */
+    seal: z.enum(["any", "human"]).optional(),
   }),
   z.object({
     kind: z.literal("user_input"),
@@ -226,6 +253,10 @@ export const ReceiptSchema = z.object({
   issuedAt: z.string(),
   signature: z.string(),
   keyId: z.string(),
+  /** v1.5: the passkey that sealed the commit step. */
+  sealCredentialId: z.string().optional(),
+  /** v1.5: sha256 hex of the previous receipt's canonicalJson (incl. its signature), or "genesis". */
+  prevHash: z.string().optional(),
 });
 
 // ── 10. Repair ───────────────────────────────────────────────────────────────
@@ -272,6 +303,41 @@ export const ToolCallResultSchema = z.object({
   error: z.string().optional(),
   /** After a finished run: other forms that ask for the same details (§18). `tool` is the MCP tool name. */
   suggestions: z.array(z.object({ tool: z.string(), title: z.string(), reuses: z.array(z.string()), still_needed: z.array(z.string()) })).optional(),
+  /** v1.5: where the person approves a sealed step with their passkey. */
+  seal_url: z.string().optional(),
+});
+
+// ── 19. Autopilot (v1.5): cascades and watchdog ─────────────────────────────
+export const CascadeSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  /** Lowercase phrases (English, Kannada, Hindi). */
+  triggers: z.array(z.string()),
+  steps: z.array(z.object({ toolName: z.string(), why: z.string() })).min(1),
+});
+export const CascadeRunSchema = z.object({
+  id: z.string(),
+  cascadeId: z.string(),
+  status: z.enum(["running", "awaiting_seal", "awaiting_input", "succeeded", "failed", "cancelled"]),
+  /** Index into steps. */
+  current: z.number().int(),
+  /** One per started step. */
+  runIds: z.array(z.string()),
+  /** Concepts still needed before the next step can start. */
+  missing: z.array(z.string()).optional(),
+  startedAt: z.string(),
+  endedAt: z.string().optional(),
+});
+export const PortalHealthSchema = z.object({
+  toolId: z.string(),
+  toolName: z.string(),
+  siteName: z.string(),
+  /** green passed · amber repaired automatically · red needs a human. */
+  status: z.enum(["green", "amber", "red", "unknown"]),
+  lastCheckAt: z.string().optional(),
+  lastRunId: z.string().optional(),
+  note: z.string().optional(),
+  repairId: z.string().optional(),
 });
 
 // ── Inferred types ───────────────────────────────────────────────────────────
@@ -298,3 +364,9 @@ export type Receipt = z.infer<typeof ReceiptSchema>;
 export type RepairProposal = z.infer<typeof RepairProposalSchema>;
 export type AuditEvent = z.infer<typeof AuditEventSchema>;
 export type ToolCallResult = z.infer<typeof ToolCallResultSchema>;
+export type EligibilityRule = z.infer<typeof EligibilityRuleSchema>;
+export type Benefit = z.infer<typeof BenefitSchema>;
+export type ApplicationWindow = z.infer<typeof WindowSchema>;
+export type Cascade = z.infer<typeof CascadeSchema>;
+export type CascadeRun = z.infer<typeof CascadeRunSchema>;
+export type PortalHealth = z.infer<typeof PortalHealthSchema>;

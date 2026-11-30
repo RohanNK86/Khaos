@@ -28,3 +28,16 @@ When marking ✅, fill in the short commit hash and date. Always `git pull --reb
 | C31 | MCPify Hub (community tools) | Subhash | ✅ | 202e74a | 2026-11-30 | publish, health checks, stars, installs, personal MCP, fixes, requests, credits; GitHub sign-in (needs an OAuth app) |
 | C32 | Similar-form suggestions + extension saved details | Subhash | ✅ | aa53d97 | 2026-11-30 | MCP suggestions; encrypted opt-in PIN vault in the extension; prefill |
 | C19 | Integration freeze | All | ⬜ |  |  | full rehearsal with the team |
+| A1 | Contracts v1.5 + STATUS rows | Subhash | ⬜ |  |  | autopilot sprint (docs/AUTOPILOT-SPRINT.md) |
+| A2 | packages/autopilot (radar, cascades, conflicts, injection scan) | Chaitanya | ⬜ |  |  | autopilot sprint (docs/AUTOPILOT-SPRINT.md) |
+| A3 | Engine: preview digest + injection warnings | Chaitanya | ⬜ |  |  | autopilot sprint (docs/AUTOPILOT-SPRINT.md) |
+| A4 | Fixtures: eligibility, benefits, cascades, personas | Chaitanya | ⬜ |  |  | autopilot sprint (docs/AUTOPILOT-SPRINT.md) |
+| A5 | Human Seal API + run-manager gate | Subhash | ⬜ |  |  | autopilot sprint (docs/AUTOPILOT-SPRINT.md) |
+| A6 | Cascades + Radar API + MCP tools | Subhash | ⬜ |  |  | autopilot sprint (docs/AUTOPILOT-SPRINT.md) |
+| A7 | Receipt chain | Subhash | ⬜ |  |  | autopilot sprint (docs/AUTOPILOT-SPRINT.md) |
+| A8 | Injection Arena in the portals (M11, M12, /__lab/inject) | Sinchana | ⬜ |  |  | autopilot sprint (docs/AUTOPILOT-SPRINT.md) |
+| A9 | Dashboard: /seal, /autopilot, /weather, /arena | Sinchana | ⬜ |  |  | autopilot sprint (docs/AUTOPILOT-SPRINT.md) |
+| A10 | Watchdog: canary inputs + plain repair notes | Rohan | ⬜ |  |  | autopilot sprint (docs/AUTOPILOT-SPRINT.md) |
+| A11 | Watchdog scheduler in the API | Subhash | ⬜ |  |  | autopilot sprint (docs/AUTOPILOT-SPRINT.md) |
+| A12 | Extension: vault v2 + on-device Radar + conflicts | Chaitanya | ⬜ |  |  | autopilot sprint (docs/AUTOPILOT-SPRINT.md) |
+| A13 | End-to-end smoke test + demo rehearsal script | Rohan | ⬜ |  |  | autopilot sprint (docs/AUTOPILOT-SPRINT.md) |

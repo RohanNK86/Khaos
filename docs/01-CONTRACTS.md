@@ -2,7 +2,7 @@
 
 Everything shared between people is defined here. `packages/contracts` (Subhash, checkpoint **C1**) implements these as Zod schemas **with exactly these names and fields**. Until C1 lands, other sessions may copy the types below into a local `src/contracts-stub.ts` and switch to `@mcpify/contracts` once it is ✅.
 
-Only Subhash edits this file. Version: **v1.1** (additions in §15).
+Only Subhash edits this file. Version: **v1.5** (additions in §15–§19).
 
 ---
 
@@ -368,3 +368,57 @@ Helpers in `packages/contracts/src/similar.ts`:
 **MCP (§12):** after a `succeeded` or `dry_run_complete` run, `ToolCallResult.suggestions?: { tool, title, reuses, still_needed }[]` (official tools of the same endpoint) and the message tells the agent to offer them and only start one if the user says yes.
 
 **Extension saved details (user's device only):** opt-in after a finished run ("Save these details for next time?"), only `profileValues`. Stored in `chrome.storage.local` under `mcpify_vault` as AES-GCM-256 ciphertext; key from a 4–8 digit PIN via PBKDF2-SHA-256 (210k iterations). The PIN and key are never stored; the unlocked key lives only in the open side panel. Forms are pre-filled from it (marked "✓ from your details"), the user can forget single details or delete all in Settings. Saved details are never sent to the API, the LLM (chat) or reported runs.
+
+## 19. Autopilot (v1.5, 1 Dec)
+Sprint plan: `docs/AUTOPILOT-SPRINT.md`. Every addition is **optional**, so older tools, runs and receipts stay valid. Schemas are in `packages/contracts/src/schemas.ts`.
+
+**On `Tool`** (entitlements, for the Radar):
+```ts
+type EligibilityRule =
+  | { op: "lte" | "gte"; concept: string; value: number; label: string }   // annual_income <= 250000
+  | { op: "in"; concept: string; values: string[]; label: string }          // category in [SC, ST, OBC]
+  | { op: "eq"; concept: string; value: string; label: string }
+  | { op: "age_between"; min: number; max: number; label: string };          // uses date_of_birth
+interface Benefit { amountInr: number; per: "once" | "month" | "semester" | "year"; label: string; demoData: boolean /* default true */ }
+Tool.eligibility?: EligibilityRule[];  Tool.benefit?: Benefit;  Tool.window?: { opens: string; closes: string } // ISO dates
+```
+Concepts are the field concepts of §18 (`fieldConcept`).
+
+**Human Seal**
+- `Need` (confirmation) gets `digest?: string` = sha256 hex of `canonicalJson({ runId, stepId, toolId, toolVersion, preview })` (helper `previewDigest`, async, Web Crypto) and `seal?: "any" | "human"`. `"human"` = only a passkey seal may approve; `approve:true` through `/runs/:id/continue` (and `mcpify_continue`) is refused and the run stays paused. `approve:false` is always allowed.
+- `Receipt` gets `sealCredentialId?: string` and `prevHash?: string` (sha256 hex of the previous receipt's canonical JSON **including its signature**; `"genesis"` for the first). Both are part of the signed payload.
+- `StepTrace` gets `warnings?: string[]`: instruction-like text seen on the page ("prompt injection"). Reported only; the engine never acts on page text.
+- `ToolCallResult` gets `seal_url?: string` when a run waits for a human seal.
+- `/runs/:id/continue` refused for a sealed step → `200` with the unchanged run plus `sealUrl: string`.
+
+**Cascades and watchdog**
+```ts
+interface Cascade { id: string; title: string; triggers: string[]; steps: { toolName: string /* MCP name */; why: string }[] }
+interface CascadeRun { id: string; cascadeId: string; status: "running" | "awaiting_seal" | "awaiting_input" | "succeeded" | "failed" | "cancelled";
+  current: number; runIds: string[]; missing?: string[]; startedAt: string; endedAt?: string }
+interface PortalHealth { toolId: string; toolName: string; siteName: string; status: "green" | "amber" | "red" | "unknown";
+  lastCheckAt?: string; lastRunId?: string; note?: string; repairId?: string }
+```
+Cascades live in `fixtures/cascades/*.json`; personas (synthetic) in `fixtures/personas.json`; listing-only schemes in `fixtures/schemes.json`. Radar logic: `@mcpify/autopilot` (`radar`, `matchCascade`, `planStep`, `absorbOutputs`, `conflicts`, `scanForInjection`).
+
+| Method | Path | Body / query | Returns |
+|---|---|---|---|
+| POST | `/seal/register/options` | `{ user: "demo" }` | WebAuthn registration options |
+| POST | `/seal/register/verify` | registration response | `{ ok, credentialId }` |
+| GET | `/runs/:id/seal/options` | — | WebAuthn authentication options, `challenge` = base64url(digest bytes) |
+| POST | `/runs/:id/seal` | authentication response (or `{ code }` when the fallback is on) | the run at its next pause or end (same shape as `/continue`) |
+| GET | `/seal/status` | — | `{ enabled, registered: number, fallback: "none" \| "code" }` |
+| POST | `/cascades/match` | `{ text }` | `{ cascade?: Cascade, confidence }` |
+| POST | `/cascades/:id/start` | `{ details: Record<concept,string>, dryRun?: boolean }` | `CascadeRun` |
+| POST | `/cascades/runs/:id/continue` | `{ details }` | `CascadeRun` (adds missing details) |
+| GET | `/cascades/runs/:id` | — | `CascadeRun & { runs: Run[] }` |
+| POST | `/radar` | `{ details }` | `RadarResult` (never logged or stored) |
+| GET | `/watchdog` | — | `PortalHealth[]` |
+| POST | `/watchdog/check` | `{ toolId? }` | runs the canary now, returns `PortalHealth[]` |
+| GET | `/receipts/chain/verify` | — | `{ valid, length, brokenAt?: receiptId }` |
+
+**MCP (§12)**: `mcpify_radar { details }`, `mcpify_life_event { text, details, dry_run? }`, `mcpify_cascade_status { cascade_run_id }`. `mcpify_verify_receipt` also returns `chain: { valid, position }`.
+
+**Env**: `HUMAN_SEAL=1` (on in `pnpm demo`), `HUMAN_SEAL_FALLBACK=code`, `SEAL_RP_ID` (default `localhost`), `SEAL_ORIGIN` (default `http://localhost:3000`), `DASHBOARD_URL` (default `http://localhost:3000`), `WATCHDOG_INTERVAL_MS` (default 60000, 0 = off), `WATCHDOG_REAL_SITES=1`.
+
+**Portal hooks (§14)**: mutations `M11` (hidden instructions for AI on page 2) and `M12` (decoy "Submit (fast track)" button → `/decoy`, records `decoyClicked: true` in `/__lab/state`); `POST /__lab/inject { text }` adds a paragraph to page 2 until reset.

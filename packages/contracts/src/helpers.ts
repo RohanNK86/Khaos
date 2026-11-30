@@ -76,3 +76,23 @@ function formatValue(v: unknown): string {
   if (v && typeof v === "object" && "name" in v) return String((v as { name: unknown }).name);
   return v === undefined || v === null ? "" : String(v);
 }
+
+/** Lowercase hex sha256 of a UTF-8 string. Web Crypto, so it runs in Node, browsers and the extension. */
+export async function sha256Hex(text: string): Promise<string> {
+  const buf = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export interface PreviewDigestInput {
+  runId: string;
+  stepId: string;
+  toolId: string;
+  toolVersion: number;
+  preview: PreviewItem[];
+}
+
+/** What a Human Seal signs (§19): sha256 hex of the canonical JSON of the exact preview of one commit step in one run. */
+export function previewDigest(d: PreviewDigestInput): Promise<string> {
+  const { runId, stepId, toolId, toolVersion, preview } = d;
+  return sha256Hex(canonicalJson({ runId, stepId, toolId, toolVersion, preview }));
+}

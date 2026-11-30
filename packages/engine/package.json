@@ -18,6 +18,7 @@
     "build": "echo nothing to build"
   },
   "dependencies": {
+    "@mcpify/autopilot": "workspace:*",
     "@mcpify/contracts": "workspace:*"
   },
   "peerDependencies": {

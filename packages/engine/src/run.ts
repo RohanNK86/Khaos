@@ -1,7 +1,8 @@
 import {
-  buildPreview, redactInputs, sensitiveParams, stepParam,
+  buildPreview, previewDigest, redactInputs, sensitiveParams, stepParam,
   type Run, type StepContract, type StepTrace, type Tool,
 } from "@mcpify/contracts";
+import { injectionWarning, scanForInjection } from "@mcpify/autopilot";
 import { evalAllUntil, formatInput, resolveUntil, type CheckResult } from "./conditions.js";
 import type { Driver, RunHooks, RunOptions } from "./types.js";
 
@@ -35,6 +36,7 @@ export async function runTool(
     startedAt: new Date().toISOString(),
   };
   const committed = new Set(opts.committedStepIds ?? []);
+  const warned = new Set<string>(); // injection quotes already reported in this run
   const sensitive = sensitiveParams(tool);
   const finish = (status: Run["status"]) => {
     run.status = status;
@@ -74,7 +76,9 @@ export async function runTool(
           return finish("dry_run_complete");
         }
         hooks.onStep?.({ ...trace, status: "awaiting" });
-        const ans = await hooks.onNeed({ kind: "confirmation", stepId: step.id, preview: buildPreview(tool, inputs) });
+        const preview = buildPreview(tool, inputs);
+        const digest = await previewDigest({ runId: run.id, stepId: step.id, toolId: tool.id, toolVersion: tool.version, preview });
+        const ans = await hooks.onNeed({ kind: "confirmation", stepId: step.id, preview, digest, seal: opts.sealRequired ? "human" : "any" });
         if (!ans.approve) throw new StopRun("the user did not approve");
       }
       if (step.action.type === "userInput") {
@@ -97,6 +101,7 @@ export async function runTool(
       const post = await evalAllUntil(step.post, driver, postInputs, run.outputs, timeout, opts.signal);
       trace.postResults = post.results;
       if (!post.ok) throw new StepFailure(`postcondition failed: ${failed(post.results)}`);
+      await reportInjection(driver, trace, warned);
       push("passed");
     } catch (e) {
       if (e instanceof StopRun) {
@@ -152,6 +157,18 @@ async function execute(
       await driver.waitForSettled(timeout);
       return;
   }
+}
+
+/**
+ * Report instruction-like page text ("prompt injection") on the trace. Reporting only: nothing the engine does
+ * depends on page text, and a driver that cannot read the page just reports nothing.
+ */
+async function reportInjection(driver: Driver, trace: StepTrace, warned: Set<string>): Promise<void> {
+  const text = await driver.pageText().catch(() => "");
+  const fresh = scanForInjection(text).filter((q) => !warned.has(q));
+  if (!fresh.length) return;
+  for (const q of fresh) warned.add(q);
+  trace.warnings = fresh.map(injectionWarning);
 }
 
 /** Apply a select step's optionAliases (old label → new label) to the inputs it reads. */

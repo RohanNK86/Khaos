@@ -53,4 +53,6 @@ export interface RunOptions {
   runId?: string;
   /** Commit steps already executed in an earlier attempt of this run (idempotency on resume). */
   committedStepIds?: string[];
+  /** v1.5 Human Seal: confirmation needs carry seal "human" (only a passkey may approve them). */
+  sealRequired?: boolean;
 }

@@ -26,5 +26,5 @@ When marking ✅, fill in the short commit hash and date. Always `git pull --reb
 | C17 | Real gov sites dry-run | Chaitanya | 🟡 | | 2026-11-27 | India Post Calculate Postage: dry run verified (4 steps, POST blocked, nothing sent); 1 site so far |
 | C18 | Public deployment | Subhash | 🟡 | 27a58c7 | 2026-11-26 | deploy files ready in infra/; not deployed (on hold) |
 | C31 | MCPify Hub (community tools) | Subhash | ✅ | 202e74a | 2026-11-30 | publish, health checks, stars, installs, personal MCP, fixes, requests, credits; GitHub sign-in (needs an OAuth app) |
-| C32 | Similar-form suggestions + extension saved details | Subhash | ✅ | | 2026-11-30 | MCP suggestions; encrypted opt-in PIN vault in the extension; prefill |
+| C32 | Similar-form suggestions + extension saved details | Subhash | ✅ | aa53d97 | 2026-11-30 | MCP suggestions; encrypted opt-in PIN vault in the extension; prefill |
 | C19 | Integration freeze | All | ⬜ |  |  | full rehearsal with the team |

@@ -195,6 +195,15 @@ test("saved details: opt-in save with a PIN (encrypted), similar form opens pre-
   expect(stored).not.toContain("Asha");
   expect(stored).not.toContain("9876543210");
 
+  await panel.getByTestId("tab-settings").click();
+  await expect.poll(() => panel.getByTestId("profile-interests").textContent()).toMatch(/National Scholarship Portal/);
+  await panel.locator('[data-profile-interest="profile:farmer"]').check();
+  await panel.locator('[data-profile-interest="profile:job_seeker"]').check();
+  await panel.getByTestId("save-interests").click();
+  await expect.poll(() => panel.getByTestId("profile-interests").textContent()).toMatch(/PM-KISAN.*National Career Service/s);
+  expect(JSON.stringify(await sw.evaluate(() => chrome.storage.local.get(null)))).not.toContain("profile:farmer");
+  await panel.getByTestId("tab-tools").click();
+
   // similar form on the same site: status check reuses the date of birth
   const similar = panel.getByTestId("similar");
   await expect.poll(() => similar.textContent()).toMatch(/Reuses: Date of birth.*still needs: Application ID/);

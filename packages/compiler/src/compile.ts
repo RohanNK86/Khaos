@@ -63,12 +63,19 @@ function distinctiveHeading(ctx: Ctx, url: string, facts?: PageFacts | null): st
 }
 
 /** Text that appeared after an action (e.g. "OTP has been sent ..."), preferring success-like sentences. */
-async function newText(ctx: Ctx, beforeId?: string, afterId?: string): Promise<string | undefined> {
+async function newText(ctx: Ctx, beforeId?: string, afterId?: string, cue = ''): Promise<string | undefined> {
   if (!ctx.dom || !afterId) return undefined;
   const before = new Set((await ctx.dom.facts(beforeId))?.lines ?? []);
-  const fresh = ((await ctx.dom.facts(afterId))?.lines ?? []).filter(l => !before.has(l) && l.split(' ').length >= 3 && l.length <= 200);
+  const after = (await ctx.dom.facts(afterId))?.lines ?? [];
+  const fresh = after.filter(l => !before.has(l) && l.split(' ').length >= 3 && l.length <= 200);
   const best = fresh.find(l => /sent|success|saved|submitted|thank|received|verified|updated|done/i.test(l)) ?? fresh[0];
-  return best?.split(/(?<=[.!])\s/)[0];
+  if (best) return best.split(/(?<=[.!])\s/)[0];
+  // On a same-URL redirect, a delayed "before" snapshot can already show the success message.
+  // Use it only if the message is tied to the clicked action (e.g. Send OTP -> OTP has been sent).
+  const words = cue.toLowerCase().match(/[a-z]{3,}/g) ?? [];
+  const matching = after.find(l => l.length <= 200 && /sent|success|saved|submitted|thank|received|verified|updated|done/i.test(l)
+    && words.some(word => l.toLowerCase().includes(word)));
+  return matching?.split(/(?<=[.!])\s/)[0];
 }
 
 async function locatorsFor(ctx: Ctx, step: PlannedStep, target: ElementFingerprint, label?: string): Promise<Locator[]> {
@@ -159,7 +166,7 @@ async function clickStep(ctx: Ctx, p: PlannedStep, isLastClick: boolean): Promis
   const post: Condition[] = [];
   if (movedTo) post.push({ kind: 'urlMatches', pattern: urlPattern(movedTo) });
   else {
-    const appeared = await newText(ctx, p.beforeId ?? p.snapshotId, p.after?.snapshotId);
+    const appeared = await newText(ctx, p.beforeId ?? p.snapshotId, p.after?.snapshotId, text);
     if (appeared) post.push({ kind: 'textPresent', text: appeared });
   }
   const heading = movedTo ? distinctiveHeading(ctx, movedTo, afterFacts) : undefined;

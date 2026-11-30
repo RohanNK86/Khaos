@@ -29,8 +29,14 @@ function valueKind(e: RecordedEvent): StepKind | null {
 /** Where the page went after a click: the navigations that follow it (last one wins), else the click's own snapshot. */
 function outcome(events: RecordedEvent[], i: number): PlannedStep['after'] {
   let last: RecordedEvent | undefined;
-  for (let j = i + 1; j < events.length && events[j]!.type === 'navigate'; j++) last = events[j];
-  if (last) return { url: last.url, navigated: true, snapshotId: last.domSnapshotBlobId };
+  let nextIndex = i + 1;
+  for (; nextIndex < events.length && events[nextIndex]!.type === 'navigate'; nextIndex++) last = events[nextIndex];
+  if (last) {
+    // A fast redirect may leave the navigation without a snapshot. The next action on that page
+    // still carries a settled snapshot of the navigation's result.
+    const next = events.slice(nextIndex).find(e => e.url === last.url && e.domSnapshotBlobId);
+    return { url: last.url, navigated: true, snapshotId: last.domSnapshotBlobId ?? next?.domSnapshotBlobId };
+  }
   const e = events[i]!;
   return { url: e.url, navigated: false, snapshotId: e.domSnapshotBlobId };
 }

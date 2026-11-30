@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import type { Browser, BrowserContext } from 'playwright';
 import { ToolSchema, type Recording, type Tool } from '@mcpify/contracts';
 import type { RunHooks } from '@mcpify/engine';
@@ -9,7 +10,7 @@ import { loadFixtureFile, type ToolDraft } from '../src/index.js';
 
 export const ROOT = new URL('../../../', import.meta.url);
 export const TOKEN = { 'x-lab-token': 'changeme' };
-export const CERT = new URL('fixtures/files/sample-income-certificate.pdf', ROOT).pathname;
+export const CERT = fileURLToPath(new URL('fixtures/files/sample-income-certificate.pdf', ROOT));
 
 export async function startPortal(): Promise<{ server: Server; base: string }> {
   const server = createScholarshipPortal().listen(0);

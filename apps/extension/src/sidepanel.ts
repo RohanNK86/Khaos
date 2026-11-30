@@ -10,6 +10,7 @@ import { chromeTransport, createRemoteDriver } from "./remote-driver.js";
 import { DEFAULT_API_BASE, loadAllTools, loadTools, type ToolSource } from "./tools-source.js";
 import { h, mount } from "./ui.js";
 import { chromeStorage, OpenVault, validPin, type Details } from "./vault.js";
+import { PROFILE_INTERESTS, suggestServices } from "./schemes.js";
 
 interface State {
   tabId: number | null;
@@ -483,7 +484,8 @@ function detailsSection() {
   const note = h("p", { class: "muted" }, "Encrypted with your PIN, stored only in this browser, never sent to MCPify or the AI.");
   if (!s.hasVault) return h("div", { "data-testid": "details" }, [head, note, h("p", {}, "Nothing saved yet. When a form finishes you can choose to save your details.")]);
   if (!s.vault) return h("div", { "data-testid": "details" }, [head, note, unlockCard("Enter your PIN to see or change them.", () => undefined)]);
-  const entries = Object.entries(s.vault.details);
+  const details = s.vault.details;
+  const entries = Object.entries(details).filter(([key]) => !key.startsWith("profile:"));
   return h("div", { "data-testid": "details" }, [
     head, note,
     entries.length
@@ -491,7 +493,7 @@ function detailsSection() {
         h("td", {}, conceptLabel(c)), h("td", { "data-detail": c }, v),
         h("td", {}, h("button", { onclick: async () => { await s.vault!.forget(c); render(); } }, "Forget")),
       ])))
-      : h("p", {}, "No details saved."),
+      : h("p", {}, "No form details saved yet."),
     h("div", { class: "row" }, [
       h("button", { "data-testid": "lock", onclick: () => { s.vault = null; s.prefilled.clear(); render(); } }, "Lock"),
       h("button", {
@@ -503,6 +505,31 @@ function detailsSection() {
         },
       }, "Delete all"),
     ]),
+    profileInterests(details),
+  ]);
+}
+
+function profileInterests(details: Details) {
+  const selected = Object.fromEntries(PROFILE_INTERESTS.map(({ key }) => [key, details[key] === "yes"])) as Record<string, boolean>;
+  return h("section", { class: "profile-interests", "data-testid": "profile-interests" }, [
+    h("h3", {}, "Find services for me"),
+    h("p", { class: "muted" }, "Choose what applies to you. These choices stay in your encrypted details and are used only in this browser."),
+    ...PROFILE_INTERESTS.map(({ key, label }) => h("label", { class: "row" }, [
+      h("input", { type: "checkbox", checked: selected[key], "data-profile-interest": key,
+        onchange: (e: Event) => { selected[key] = (e.target as HTMLInputElement).checked; } }),
+      label,
+    ])),
+    h("button", { "data-testid": "save-interests", onclick: async () => {
+      await s.vault!.merge(Object.fromEntries(PROFILE_INTERESTS.map(({ key }) => [key, selected[key] ? "yes" : "no"])));
+      render();
+    } }, "Save my choices"),
+    h("h3", {}, "Possible services"),
+    h("p", { class: "muted" }, "Suggestions are based on your saved details here. Check eligibility and current dates on each official site."),
+    ...suggestServices(details).map((item) => h("div", { class: "service-suggestion" }, [
+      h("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, item.title),
+      h("small", {}, item.reason),
+    ])),
+    suggestServices(details).length ? null : h("p", { class: "muted" }, "Save a choice above or student details from a form to see suggestions."),
   ]);
 }
 

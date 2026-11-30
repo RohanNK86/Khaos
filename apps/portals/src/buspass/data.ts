@@ -4,6 +4,8 @@ export interface ExistingPass { name: string; dob: string; college: string; mobi
 export const EXISTING_PASSES: Record<string, ExistingPass> = {
   "BPS-2025-004217": { name: "Meera Demo", dob: "2004-08-19", college: "Demo Government College (fictional)", mobile: "9988776655", route: "R12", validTill: "2026-11-30" },
   "BPS-2025-003150": { name: "Arjun Sample", dob: "2003-01-05", college: "Demo Polytechnic (fictional)", mobile: "9876501234", route: "R21", validTill: "2026-12-31" },
+  // persona "Ravi Demo" (fixtures/personas.json, autopilot cascade demo)
+  "BPS-2025-005108": { name: "Ravi Demo", dob: "2007-06-14", college: "Demo Government College (fictional)", mobile: "9876543210", route: "R12", validTill: "2026-11-30" },
 };
 
 export const ROUTES: { value: string; label: string }[] = [

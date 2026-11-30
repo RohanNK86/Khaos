@@ -1,0 +1,37 @@
+{
+  "_note": "Synthetic people for the demo. Every name, number and address here is fictional.",
+  "personas": {
+    "ravi": {
+      "name": "Ravi Demo",
+      "summary": "Just passed Class 12, joining B.E. at Demo Government College",
+      "details": {
+        "name": "Ravi Demo", "date_of_birth": "2007-06-14", "gender": "Male", "mobile": "9876543210", "email": "ravi.demo@example.com",
+        "institution": "Demo Government College", "course": "B.E", "year_of_study": "1st Year", "annual_income": "180000", "category": "OBC",
+        "student_id": "DEMO2026001", "pass_number": "BPS-2025-005108"
+      }
+    },
+    "asha": {
+      "name": "Asha Demo",
+      "summary": "Second-year B.Sc; family income a little over the scholarship limit",
+      "details": {
+        "name": "Asha Demo", "date_of_birth": "2005-04-12", "gender": "Female", "mobile": "9876500001", "email": "asha.demo@example.com",
+        "institution": "Demo Government College", "course": "B.Sc", "year_of_study": "2nd Year", "annual_income": "270000", "category": "SC"
+      }
+    },
+    "imran": {
+      "name": "Imran Demo",
+      "summary": "His name is written two ways on earlier forms",
+      "details": {
+        "name": "Imran Rao", "date_of_birth": "2006-09-30", "gender": "Male", "mobile": "9876500002", "email": "imran.demo@example.com",
+        "institution": "Demo Polytechnic", "course": "Diploma", "year_of_study": "1st Year", "annual_income": "150000", "category": "ST"
+      },
+      "history": {
+        "name": [
+          { "value": "R. Imran", "source": "run", "sourceRef": "fees__check_dues", "at": "2026-08-02T09:15:00.000Z" },
+          { "value": "Imran Rao", "source": "typed", "at": "2026-11-20T11:40:00.000Z" }
+        ],
+        "category": [{ "value": "ST", "source": "run", "sourceRef": "scholarship__apply_scholarship", "at": "2026-11-20T11:40:00.000Z" }]
+      }
+    }
+  }
+}

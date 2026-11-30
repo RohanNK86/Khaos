@@ -1094,5 +1094,19 @@
     }
   ],
   "createdAt": "2026-11-26T00:00:00.000Z",
-  "updatedAt": "2026-11-26T00:00:00.000Z"
+  "updatedAt": "2026-11-26T00:00:00.000Z",
+  "eligibility": [
+    {
+      "op": "age_between",
+      "min": 16,
+      "max": 25,
+      "label": "Student pass for ages 16 to 25"
+    }
+  ],
+  "benefit": {
+    "amountInr": 3600,
+    "per": "year",
+    "label": "Student concession on the bus pass",
+    "demoData": true
+  }
 }

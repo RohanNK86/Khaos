@@ -1,0 +1,15 @@
+{
+  "id": "class12_passed",
+  "title": "Passed Class 12",
+  "triggers": [
+    "passed class 12", "passed 12th", "12th pass", "class 12 pass", "passed 12th standard", "cleared class 12", "cleared 12th",
+    "passed puc", "puc pass", "passed 2nd puc", "passed second puc",
+    "ಪಿಯುಸಿ ಪಾಸ್", "ದ್ವಿತೀಯ ಪಿಯುಸಿ ಪಾಸ್", "12ನೇ ತರಗತಿ ಪಾಸ್", "ಪಿಯುಸಿ ಉತ್ತೀರ್ಣ",
+    "12वीं पास", "बारहवीं पास", "12वीं कक्षा पास", "बारहवीं कक्षा पास"
+  ],
+  "steps": [
+    { "toolName": "scholarship__apply_scholarship", "why": "Pays your fees while you study" },
+    { "toolName": "fees__pay_semester_fee", "why": "Confirms your seat" },
+    { "toolName": "buspass__renew_bus_pass", "why": "Student fare to college" }
+  ]
+}

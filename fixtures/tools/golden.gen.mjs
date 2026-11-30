@@ -100,6 +100,14 @@ const apply = {
   ],
   createdAt: NOW,
   updatedAt: NOW,
+  // Autopilot v1.5 (§19): who qualifies and what it is worth. Amounts are demo data.
+  eligibility: [
+    { op: "lte", concept: "annual_income", value: 250000, label: "Family income up to ₹2,50,000" },
+    { op: "in", concept: "category", values: ["OBC", "SC", "ST"], label: "OBC, SC or ST category (the portal has no EWS option)" },
+    { op: "in", concept: "course", values: ["B.Sc", "B.Com", "B.A", "B.E", "Diploma"], label: "A course the portal lists" },
+  ],
+  benefit: { amountInr: 12000, per: "year", label: "State scholarship, ₹12,000 a year", demoData: true },
+  window: { opens: "2026-11-15", closes: "2026-12-31" },
 };
 
 const status = {

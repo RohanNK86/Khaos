@@ -247,6 +247,12 @@ importers:
         specifier: 1.65.1
         version: 1.65.1
 
+  packages/autopilot:
+    dependencies:
+      '@mcpify/contracts':
+        specifier: workspace:^
+        version: link:../contracts
+
   packages/compiler:
     dependencies:
       '@mcpify/contracts':

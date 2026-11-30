@@ -8,7 +8,8 @@ import { guardRule, type Guard } from "../src/guard.js";
 import { effectiveSafety, originOf, policyFor } from "../src/policy.js";
 import { fromBase64, isContentMessage, toBase64, type ContentMessage, type Reply } from "../src/protocol.js";
 import { createRemoteDriver, type TabTransport } from "../src/remote-driver.js";
-import { bundledTools, loadTools, parseManifest } from "../src/tools-source.js";
+import { bundledTools, loadAllTools, loadTools, parseManifest } from "../src/tools-source.js";
+import { OpenVault, validPin, WrongPin, type StoredVault } from "../src/vault.js";
 
 const apply = () => bundledTools("http://localhost:5101").tools.find((t) => t.name === "apply_scholarship")!;
 
@@ -198,4 +199,43 @@ describe("chat loop", () => {
       fetch: async () => reply({ error: "no model" }, 503),
     })).rejects.toBeInstanceOf(ChatUnavailable);
   });
+});
+
+describe("saved details vault", () => {
+  const memory = () => {
+    let v: StoredVault | undefined;
+    return { get: async () => v, set: async (x: StoredVault) => { v = x; }, remove: async () => { v = undefined; }, peek: () => v };
+  };
+
+  test("encrypted with the PIN: right PIN opens it, wrong PIN does not, nothing readable is stored", async () => {
+    const store = memory();
+    const open = await OpenVault.create(store, "4321");
+    await open.merge({ name: "Asha Demo", date_of_birth: "2005-04-12" });
+    const raw = JSON.stringify(store.peek());
+    expect(raw).not.toContain("Asha");
+    expect(raw).not.toContain("2005");
+    expect((await OpenVault.unlock(store, "4321")).details).toEqual({ name: "Asha Demo", date_of_birth: "2005-04-12" });
+    await expect(OpenVault.unlock(store, "0000")).rejects.toBeInstanceOf(WrongPin);
+  }, 20_000);
+
+  test("changes, merge and forget; PIN rules", async () => {
+    const store = memory();
+    const open = await OpenVault.create(store, "123456");
+    await open.merge({ name: "Asha", mobile: "9876543210" });
+    expect(open.changes({ name: "Asha", mobile: "9000000000", course: "B.Sc" })).toEqual({ mobile: "9000000000", course: "B.Sc" });
+    await open.forget("mobile");
+    expect((await OpenVault.unlock(store, "123456")).details).toEqual({ name: "Asha" });
+    expect(validPin("12")).toMatch(/4 to 8 digits/);
+    expect(validPin("abcd")).toMatch(/4 to 8 digits/);
+    expect(validPin("2468")).toBeNull();
+    await expect(OpenVault.create(store, "1")).rejects.toThrow(/4 to 8 digits/);
+  }, 20_000);
+});
+
+test("all tools for suggestions: API list first, bundled tools when the API is down", async () => {
+  const tool = apply();
+  const ok = (async () => new Response(JSON.stringify([tool, { bad: true }]))) as unknown as typeof fetch;
+  expect((await loadAllTools("http://api", ok)).map((t) => t.id)).toEqual([tool.id]);
+  const down = (async () => { throw new Error("down"); }) as unknown as typeof fetch;
+  expect((await loadAllTools("http://api", down)).map((t) => t.name).sort()).toEqual(["apply_scholarship", "check_application_status"]);
 });

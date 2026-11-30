@@ -56,6 +56,7 @@ function stubApi(): Server {
       const site = { id: "site-scholarship", origin, slug: "scholarship", name: "State Scholarship Portal (DEMO)", mode: "owner" };
       return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ site, tools: await goldenFor(origin) }));
     }
+    if (url.pathname === "/tools") return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(await goldenFor(demoBase)));
     if (url.pathname === "/runs/report" && req.method === "POST") {
       reports.push(JSON.parse(await readBody(req)) as Run);
       return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ id: `rep-${reports.length}` }));
@@ -172,6 +173,63 @@ test("demo origin, dry run on: fills pages 1-2 across reloads and stops at Send 
   await site.close();
   await panel.close();
 }, 90_000);
+
+test("saved details: opt-in save with a PIN (encrypted), similar form opens pre-filled, unlock on reopen, delete", async () => {
+  await reset();
+  const { site, panel } = await openPanel(`${demoBase}/apply/1`);
+  await panel.getByTestId("dry-run").check();
+  await panel.getByTestId("strict-guard").uncheck();
+  await fillForm(panel);
+  await panel.getByTestId("run").click();
+  expect(await finalStatus(panel)).toBe("dry_run_complete");
+
+  // offer to save: personal details only, never the declaration or the file
+  const save = panel.getByTestId("save-details");
+  await expect.poll(() => save.textContent()).toMatch(/Name.*Asha Demo/);
+  expect(await save.locator("dl").textContent()).not.toMatch(/Declaration|certificate/i);
+  await panel.getByTestId("save-pin").fill("2468");
+  await panel.getByTestId("save-details-btn").click();
+  await expect.poll(() => panel.getByTestId("vault-msg").textContent()).toMatch(/^Saved \d+ details on this device/);
+  const stored = JSON.stringify(await sw.evaluate(() => chrome.storage.local.get(null)));
+  expect(stored).toContain("mcpify_vault");
+  expect(stored).not.toContain("Asha");
+  expect(stored).not.toContain("9876543210");
+
+  // similar form on the same site: status check reuses the date of birth
+  const similar = panel.getByTestId("similar");
+  await expect.poll(() => similar.textContent()).toMatch(/Reuses: Date of birth.*still needs: Application ID/);
+  await panel.getByTestId("fill-check_application_status").click();
+  expect(await panel.locator('[data-field="date_of_birth"]').inputValue()).toBe("2005-04-12");
+  expect(await panel.locator('[data-prefilled="date_of_birth"]').count()).toBe(1);
+  await panel.close();
+
+  // a new panel: details are locked until the PIN is typed; wrong PIN refused
+  const again = await ctx.newPage();
+  await again.goto(panel.url());
+  await expect.poll(() => again.getByTestId("source").textContent()).toBe("from API");
+  await again.getByTestId("tool-apply_scholarship").click();
+  expect(await again.locator('[data-field="applicant_name"]').inputValue()).toBe("");
+  await again.getByTestId("unlock-pin").fill("1111");
+  await again.getByTestId("unlock").getByRole("button", { name: "Unlock" }).click();
+  await expect.poll(() => again.getByTestId("unlock").textContent()).toMatch(/Wrong PIN/);
+  await again.getByTestId("unlock-pin").fill("2468");
+  await again.getByTestId("unlock").getByRole("button", { name: "Unlock" }).click();
+  await expect.poll(() => again.locator('[data-field="applicant_name"]').inputValue()).toBe("Asha Demo");
+  expect(await again.locator('[data-field="mobile"]').inputValue()).toBe("9876543210");
+  expect(await again.locator('[data-field="declaration"]').isChecked()).toBe(false);
+  await expect.poll(() => again.getByTestId("prefilled").textContent()).toMatch(/filled from your details/);
+
+  // settings: see and delete
+  await again.getByTestId("tab-settings").click();
+  await expect.poll(() => again.locator('[data-detail="name"]').textContent()).toBe("Asha Demo");
+  again.once("dialog", (d) => void d.accept());
+  await again.getByTestId("delete-details").click();
+  await expect.poll(() => again.getByTestId("details").textContent()).toMatch(/Nothing saved yet/);
+  expect(JSON.stringify(await sw.evaluate(() => chrome.storage.local.get(null)))).not.toContain("mcpify_vault");
+  expect(await applications()).toHaveLength(0);
+  await site.close();
+  await again.close();
+}, 120_000);
 
 test("demo origin, dry run off: full run with confirmations and the OTP/CAPTCHA typed in the panel", async () => {
   await reset();

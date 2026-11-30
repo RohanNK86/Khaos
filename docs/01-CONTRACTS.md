@@ -358,3 +358,13 @@ Types and credit rules: `packages/contracts/src/hub.ts` (`HubListingView`, `HubF
 | GET / POST | `/hub/requests` | → `HubRequest[]` · `{ siteUrl, title, detail }` → `HubRequest` |
 | GET | `/hub/leaderboard` | → `HubLeader[]` |
 | GET | `/hub/mcp/:mcpKey` | → `HubMcpEntry[]` (used by the MCP server) |
+
+## 18. Similar forms + saved details (v1.4, 30 Nov)
+Helpers in `packages/contracts/src/similar.ts`:
+- `fieldConcept(key, title)`: the same detail across forms (`applicant_name`, `student_name` → `name`; `dob` → `date_of_birth`). Returns **null** (never reused, never saved) for passwords, OTPs, CAPTCHAs, PINs, card/bank/UPI/IFSC/account, Aadhaar/PAN, declarations/confirmations/consent. Unknown keys only match the same key (`key:<name>`).
+- `reusableInputs` skips sensitive inputs, files, yes/no boxes and auth-step params. `reusableValues(tool, inputs, outputs)` → concept → value (masked values dropped). `profileValues` keeps only `PROFILE_CONCEPTS` (personal details; no application IDs). `prefillFor(tool, values)` maps concepts back onto a form (enums only take a matching option).
+- `similarTools(done, knownConcepts, candidates)` → up to 3 other tools that ask for what the user already gave, `{ toolId, title, reuses, stillNeeded }`, most reused first.
+
+**MCP (§12):** after a `succeeded` or `dry_run_complete` run, `ToolCallResult.suggestions?: { tool, title, reuses, still_needed }[]` (official tools of the same endpoint) and the message tells the agent to offer them and only start one if the user says yes.
+
+**Extension saved details (user's device only):** opt-in after a finished run ("Save these details for next time?"), only `profileValues`. Stored in `chrome.storage.local` under `mcpify_vault` as AES-GCM-256 ciphertext; key from a 4–8 digit PIN via PBKDF2-SHA-256 (210k iterations). The PIN and key are never stored; the unlocked key lives only in the open side panel. Forms are pre-filled from it (marked "✓ from your details"), the user can forget single details or delete all in Settings. Saved details are never sent to the API, the LLM (chat) or reported runs.

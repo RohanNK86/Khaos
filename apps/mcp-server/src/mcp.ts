@@ -1,6 +1,6 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema, type Tool as McpTool } from "@modelcontextprotocol/sdk/types.js";
-import { type Run, type Tool, type ToolCallResult } from "@mcpify/contracts";
+import { reusableValues, similarTools, type Run, type Tool, type ToolCallResult } from "@mcpify/contracts";
 import type { ApiClient } from "./api-client.js";
 import type { Catalog } from "./catalog.js";
 
@@ -60,7 +60,30 @@ export function buildMcpServer(catalog: Catalog, api: ApiClient): Server {
     }
   });
 
-  const withTool = async (run: Run) => result(run, await catalog.toolOf(run.toolId, run.toolVersion).catch(() => undefined));
+  const withTool = async (run: Run) => {
+    const tool = await catalog.toolOf(run.toolId, run.toolVersion).catch(() => undefined);
+    return suggest(result(run, tool), run, tool);
+  };
+
+  /** After a finished run: other forms that reuse the details the user just gave ("similar forms"). */
+  async function suggest(res: ToolCallResult, run: Run, tool?: Tool): Promise<ToolCallResult> {
+    if (!tool || (run.status !== "succeeded" && run.status !== "dry_run_complete")) return res;
+    const entries = await catalog.entries().catch(() => []);
+    const byId = new Map(entries.map((e) => [e.tool.id, e]));
+    const known = Object.keys(reusableValues(tool, run.inputsRedacted, run.outputs));
+    const suggestions = similarTools(tool, known, entries.map((e) => e.tool)).map((s) => ({
+      tool: byId.get(s.toolId)!.mcpName, title: s.title, reuses: s.reuses, still_needed: s.stillNeeded,
+    }));
+    if (!suggestions.length) return res;
+    const list = suggestions
+      .map((s) => `${s.title} (tool ${s.tool}; reuses ${s.reuses.join(", ")}${s.still_needed.length ? `; still needs ${s.still_needed.join(", ")}` : "; nothing else needed"})`)
+      .join("; ");
+    return {
+      ...res,
+      suggestions,
+      message: `${res.message} Similar forms the user may also want: ${list}. Offer them briefly; only start one if the user says yes, reusing the details they already gave.`,
+    };
+  }
 
   async function call(name: string, args: Record<string, unknown>): Promise<ToolCallResult | Record<string, unknown>> {
     switch (name) {
@@ -86,7 +109,8 @@ export function buildMcpServer(catalog: Catalog, api: ApiClient): Server {
     // the API validates and coerces inputs ("Please fix the inputs: ...") and forces dry runs on user_only sites
     // the API also forces dry runs for unverified community tools
     const dryRun = mcpify_dry_run === true || entry.site.mode === "user_only" || entry.previewOnly === true;
-    return result(await api.startRun({ toolId: entry.tool.id, inputs, mode: "owner", dryRun }), entry.tool);
+    const run = await api.startRun({ toolId: entry.tool.id, inputs, mode: "owner", dryRun });
+    return suggest(result(run, entry.tool), run, entry.tool);
   }
 
   return server;

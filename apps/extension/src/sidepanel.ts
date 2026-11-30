@@ -1,5 +1,5 @@
 /** Side panel UI: tools for the active tab, form, run timeline, pauses, outputs, chat, settings. */
-import type { Need, Run, StepTrace, Tool } from "@mcpify/contracts";
+import { conceptLabel, prefillFor, profileValues, reusableValues, similarTools, type Need, type Run, type StepTrace, type Tool } from "@mcpify/contracts";
 import type { FileBlob, NeedAnswer, RunHooks } from "@mcpify/engine";
 import { chatTurn, ChatUnavailable, type ChatMessage } from "./chat.js";
 import { executeRun, reportRun, type RunResult } from "./controller.js";
@@ -7,8 +7,9 @@ import { coerceInputs, formFields, type FormField, type RawValues } from "./form
 import { createGuard, guardRuleId, type BlockedRequest } from "./guard.js";
 import { effectiveSafety, originOf, policyFor, type DryRunPolicy } from "./policy.js";
 import { chromeTransport, createRemoteDriver } from "./remote-driver.js";
-import { DEFAULT_API_BASE, loadTools, type ToolSource } from "./tools-source.js";
+import { DEFAULT_API_BASE, loadAllTools, loadTools, type ToolSource } from "./tools-source.js";
 import { h, mount } from "./ui.js";
+import { chromeStorage, OpenVault, validPin, type Details } from "./vault.js";
 
 interface State {
   tabId: number | null;
@@ -32,6 +33,18 @@ interface State {
   chat: ChatMessage[];
   chatLog: { who: "user" | "assistant" | "system"; text: string }[];
   chatDisabled: string | null;
+  /** Saved details: exists on this device / unlocked in this panel (the key lives only in memory). */
+  hasVault: boolean;
+  vault: OpenVault | null;
+  vaultMsg: string | null;
+  /** Form fields that were filled from saved details or the previous form. */
+  prefilled: Set<string>;
+  /** Inputs of the last run, for "save my details" and similar-form suggestions. */
+  lastInputs: Record<string, unknown>;
+  /** All approved tools (every site), for suggestions. */
+  allTools: Tool[];
+  /** A suggested form on another site: opened once the tab has navigated there. */
+  pending: { toolId: string; values: Details } | null;
 }
 
 const fixedTabId = Number(new URLSearchParams(location.search).get("tabId")) || null;
@@ -40,6 +53,7 @@ const s: State = {
   tabId: null, origin: null, policy: policyFor(null), apiBase: DEFAULT_API_BASE, source: { source: "none", site: null, tools: [] },
   tab: "tools", dryRun: true, strictGuard: true, tool: null, values: {}, files: new Map(), errors: {}, running: false,
   traces: new Map(), need: null, blocked: [], result: null, runError: null, chat: [], chatLog: [], chatDisabled: null,
+  hasVault: false, vault: null, vaultMsg: null, prefilled: new Set(), lastInputs: {}, allTools: [], pending: null,
 };
 let abort: AbortController | null = null;
 
@@ -64,6 +78,9 @@ async function refreshTab() {
   s.tool = null;
   s.result = null;
   s.source = origin ? await loadTools(s.apiBase, origin) : { source: "none", site: null, tools: [] };
+  const pending = s.pending && s.source.tools.find((t) => t.id === s.pending!.toolId);
+  if (pending) openForm(pending, s.pending!.values);
+  s.pending = null;
   render();
 }
 
@@ -120,6 +137,7 @@ function submitForm(tool: Tool) {
   const { inputs, errors } = coerceInputs(formFields(tool), s.values);
   s.errors = errors;
   if (Object.keys(errors).length) return render();
+  s.lastInputs = inputs;
   void startRun(tool, inputs);
 }
 
@@ -131,6 +149,7 @@ async function sendChat(text: string) {
       apiBase: s.apiBase, tools: s.source.tools,
       onAssistantText: (t) => { s.chatLog.push({ who: "assistant", text: t }); render(); },
       execute: async (tool, input) => {
+        s.lastInputs = input;
         const r = await startRun(tool, input);
         if (!r) return { text: JSON.stringify({ error: s.runError ?? "the run could not start" }), isError: true };
         return { text: JSON.stringify({ run_id: r.run.id, status: r.run.status, outputs: r.run.outputs, blocked_requests: r.blocked }), isError: r.run.status === "failed" };
@@ -185,9 +204,35 @@ function toolsView() {
   if (!s.source.tools.length) return h("section", { class: "card" }, [h("p", {}, "No approved MCPify tools for this site yet."), h("p", { class: "muted" }, `Checked ${s.apiBase}/sites/manifest and the bundled demo tools.`)]);
   if (s.tool && !s.running && !s.result) return formView(s.tool);
   return h("section", {}, s.source.tools.map((t) =>
-    h("button", { class: "tool", "data-testid": `tool-${t.name}`, disabled: s.running, onclick: () => { Object.assign(s, { tool: t, values: defaults(t), errors: {}, result: null, runError: null }); render(); } }, [
+    h("button", { class: "tool", "data-testid": `tool-${t.name}`, disabled: s.running, onclick: () => { openForm(t); render(); } }, [
       h("span", {}, t.title), h("small", {}, t.description),
     ])));
+}
+
+/** Open a tool's form: defaults, then saved details (if unlocked), then values carried over from the previous form. */
+function openForm(t: Tool, carried: Details = {}) {
+  const values = defaults(t);
+  const prefilled = new Set<string>();
+  const fill = (from: Details) => {
+    for (const [k, v] of Object.entries(prefillFor(t, from))) {
+      values[k] = v;
+      prefilled.add(k);
+    }
+  };
+  if (s.vault) fill(s.vault.details);
+  fill(carried);
+  Object.assign(s, { tool: t, values, prefilled, errors: {}, result: null, runError: null });
+}
+
+/** After unlocking: fill the still-empty fields of the open form from the saved details. */
+function fillOpenForm() {
+  if (!s.tool || !s.vault) return;
+  for (const [k, v] of Object.entries(prefillFor(s.tool, s.vault.details))) {
+    if (s.values[k] === undefined || s.values[k] === "") {
+      s.values[k] = v;
+      s.prefilled.add(k);
+    }
+  }
 }
 
 function defaults(t: Tool): RawValues {
@@ -195,7 +240,7 @@ function defaults(t: Tool): RawValues {
 }
 
 function fieldInput(f: FormField) {
-  const set = (v: string | boolean) => { s.values[f.key] = v; };
+  const set = (v: string | boolean) => { s.values[f.key] = v; s.prefilled.delete(f.key); };
   const common = { "data-field": f.key, "aria-label": f.title };
   if (f.kind === "boolean") return h("input", { ...common, type: "checkbox", checked: s.values[f.key] === true, onchange: (e: Event) => set((e.target as HTMLInputElement).checked) });
   if (f.kind === "enum") {
@@ -220,10 +265,13 @@ function formView(t: Tool) {
   return h("section", { class: "card" }, [
     h("h2", {}, t.title),
     h("p", { class: "muted" }, t.description),
+    s.hasVault && !s.vault ? unlockCard("Unlock your saved details to fill this form faster.", () => fillOpenForm()) : null,
+    s.prefilled.size ? h("p", { class: "ok", "data-testid": "prefilled" }, `${s.prefilled.size} field${s.prefilled.size === 1 ? "" : "s"} filled from your details. Check them before you run.`) : null,
     h("form", { onsubmit: (e: Event) => { e.preventDefault(); submitForm(t); } }, [
       ...formFields(t).map((f) => h("label", { class: "field" }, [
         f.kind === "boolean" ? h("span", { class: "row" }, [fieldInput(f), f.title]) : f.title + (f.required ? " *" : ""),
         f.kind === "boolean" ? null : fieldInput(f),
+        s.prefilled.has(f.key) ? h("small", { class: "ok", "data-prefilled": f.key }, "✓ from your details") : null,
         f.description ? h("small", {}, f.kind === "file" ? `${f.description}. Default: ${String(f.defaultValue ?? "none")} (bundled sample)` : f.description) : null,
         s.errors[f.key] ? h("span", { class: "err" }, s.errors[f.key]!) : null,
       ])),
@@ -288,7 +336,115 @@ function runView() {
       ? h("dl", { "data-testid": "outputs" }, Object.entries(run.outputs).flatMap(([k, v]) => [h("dt", {}, k), h("dd", { "data-output": k }, v)]))
       : null,
     s.result ? h("p", { class: "muted", "data-testid": "report" }, s.result.reportId ? `Reported to MCPify (run ${s.result.reportId}).` : "Not reported (API not reachable).") : null,
+    finished(run) && tool ? saveCard(tool, run!) : null,
+    finished(run) && tool ? similarCard(tool, run!) : null,
   ]);
+}
+
+const finished = (run?: Run) => run?.status === "succeeded" || run?.status === "dry_run_complete";
+
+// ── saved details ────────────────────────────────────────────────────────────
+function pinInput(testid: string, onValue: (v: string) => void) {
+  return h("input", { type: "password", inputmode: "numeric", autocomplete: "off", placeholder: "PIN (4-8 digits)", "data-testid": testid, oninput: (e: Event) => onValue((e.target as HTMLInputElement).value) });
+}
+
+async function unlock(pin: string): Promise<boolean> {
+  try {
+    s.vault = await OpenVault.unlock(chromeStorage, pin);
+    s.vaultMsg = null;
+    return true;
+  } catch (e) {
+    s.vaultMsg = e instanceof Error ? e.message : String(e);
+    return false;
+  }
+}
+
+function unlockCard(text: string, after: () => void) {
+  let pin = "";
+  return h("form", { class: "card", "data-testid": "unlock", onsubmit: async (e: Event) => { e.preventDefault(); if (await unlock(pin)) after(); render(); } }, [
+    h("p", {}, text),
+    h("div", { class: "row" }, [pinInput("unlock-pin", (v) => { pin = v; }), h("button", { type: "submit" }, "Unlock")]),
+    s.vaultMsg ? h("p", { class: "err" }, s.vaultMsg) : null,
+  ]);
+}
+
+/** "Save these details for next time?" Only personal, non-sensitive details; opt-in; encrypted on this device. */
+function saveCard(tool: Tool, run: Run) {
+  const offered = profileValues(tool, s.lastInputs, run.outputs);
+  const toSave = s.vault ? s.vault.changes(offered) : offered;
+  if (!Object.keys(toSave).length) {
+    if (!s.vault) return null;
+    const justSaved = s.vaultMsg?.startsWith("Saved") === true;
+    return h("p", { class: justSaved ? "ok" : "muted", "data-testid": justSaved ? "vault-msg" : "saved-uptodate" }, justSaved ? s.vaultMsg! : "Your saved details are up to date.");
+  }
+  let pin = "";
+  const save = async () => {
+    try {
+      if (!s.vault) {
+        if (s.hasVault) {
+          if (!(await unlock(pin))) return render();
+        } else {
+          const bad = validPin(pin);
+          if (bad) { s.vaultMsg = bad; return render(); }
+          s.vault = await OpenVault.create(chromeStorage, pin);
+          s.hasVault = true;
+        }
+      }
+      await s.vault!.merge(toSave);
+      s.vaultMsg = `Saved ${Object.keys(toSave).length} detail${Object.keys(toSave).length === 1 ? "" : "s"} on this device.`;
+    } catch (e) {
+      s.vaultMsg = e instanceof Error ? e.message : String(e);
+    }
+    render();
+  };
+  return h("section", { class: "card", "data-testid": "save-details" }, [
+    h("h3", {}, "Save these details for next time?"),
+    h("dl", {}, Object.entries(toSave).flatMap(([c, v]) => [h("dt", {}, conceptLabel(c)), h("dd", {}, v)])),
+    h("p", { class: "muted" }, "Encrypted with your PIN and kept only on this device. Never passwords, OTPs, CAPTCHAs, card, bank or Aadhaar numbers, files or declarations."),
+    h("div", { class: "row" }, [
+      s.vault ? null : pinInput("save-pin", (v) => { pin = v; }),
+      h("button", { class: "primary", "data-testid": "save-details-btn", onclick: () => void save() }, s.vault ? "Save" : s.hasVault ? "Unlock and save" : "Save with this PIN"),
+    ]),
+    s.vaultMsg ? h("p", { class: s.vaultMsg.startsWith("Saved") ? "ok" : "err", "data-testid": "vault-msg" }, s.vaultMsg) : null,
+  ]);
+}
+
+// ── similar forms ────────────────────────────────────────────────────────────
+/** Other forms that ask for what the user just gave; one click opens them already filled. */
+function similarCard(tool: Tool, run: Run) {
+  const carried: Details = { ...(s.vault?.details ?? {}), ...reusableValues(tool, s.lastInputs, run.outputs) };
+  const list = similarTools(tool, Object.keys(carried), s.allTools);
+  if (!list.length) return null;
+  return h("section", { class: "card", "data-testid": "similar" }, [
+    h("h3", {}, "Similar forms you may want to fill"),
+    h("ul", { class: "similar" }, list.map((x) => {
+      const target = s.allTools.find((t) => t.id === x.toolId)!;
+      const elsewhere = new URL(target.startUrl).origin !== s.origin;
+      return h("li", { "data-similar": target.name }, [
+        h("b", {}, x.title),
+        h("small", {}, `Reuses: ${x.reuses.join(", ")}${x.stillNeeded.length ? ` · still needs: ${x.stillNeeded.join(", ")}` : " · nothing else needed"}${elsewhere ? ` · on ${new URL(target.startUrl).host}` : ""}`),
+        h("button", { "data-testid": `fill-${target.name}`, onclick: () => void openSuggested(target, carried) }, "Fill this form"),
+      ]);
+    })),
+  ]);
+}
+
+async function openSuggested(target: Tool, carried: Details) {
+  const sameSite = new URL(target.startUrl).origin === s.origin && s.source.tools.some((t) => t.id === target.id);
+  if (sameSite) {
+    openForm(target, carried);
+    s.tab = "tools";
+    return render();
+  }
+  if (s.tabId === null) return;
+  s.pending = { toolId: target.id, values: carried };
+  Object.assign(s, { result: null, runError: null, tool: null });
+  await chrome.tabs.update(s.tabId, { url: target.startUrl });
+  // the tab listeners refresh the panel; a panel pinned to one tab (tests) polls until the new origin is loaded
+  for (let i = 0; i < 40 && s.pending; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    if (fixedTabId) await refreshTab();
+  }
 }
 
 function chatView() {
@@ -312,11 +468,41 @@ function settingsView() {
       class: "primary", onclick: async () => {
         s.apiBase = base.replace(/\/+$/, "");
         await chrome.storage.local.set({ apiBase: s.apiBase });
+        s.allTools = await loadAllTools(s.apiBase);
         s.origin = null;
         await refreshTab();
       },
     }, "Save"),
     s.origin && !s.policy.isDemo ? h("p", { class: "muted" }, `${s.origin} is not a demo portal: runs here are always dry runs with the network guard on.`) : null,
+    detailsSection(),
+  ]);
+}
+
+function detailsSection() {
+  const head = h("h3", {}, "My saved details");
+  const note = h("p", { class: "muted" }, "Encrypted with your PIN, stored only in this browser, never sent to MCPify or the AI.");
+  if (!s.hasVault) return h("div", { "data-testid": "details" }, [head, note, h("p", {}, "Nothing saved yet. When a form finishes you can choose to save your details.")]);
+  if (!s.vault) return h("div", { "data-testid": "details" }, [head, note, unlockCard("Enter your PIN to see or change them.", () => undefined)]);
+  const entries = Object.entries(s.vault.details);
+  return h("div", { "data-testid": "details" }, [
+    head, note,
+    entries.length
+      ? h("table", { class: "details" }, entries.map(([c, v]) => h("tr", {}, [
+        h("td", {}, conceptLabel(c)), h("td", { "data-detail": c }, v),
+        h("td", {}, h("button", { onclick: async () => { await s.vault!.forget(c); render(); } }, "Forget")),
+      ])))
+      : h("p", {}, "No details saved."),
+    h("div", { class: "row" }, [
+      h("button", { "data-testid": "lock", onclick: () => { s.vault = null; s.prefilled.clear(); render(); } }, "Lock"),
+      h("button", {
+        "data-testid": "delete-details", onclick: async () => {
+          if (!confirm("Delete all your saved details from this browser?")) return;
+          await chromeStorage.remove();
+          Object.assign(s, { vault: null, hasVault: false, vaultMsg: null });
+          render();
+        },
+      }, "Delete all"),
+    ]),
   ]);
 }
 
@@ -324,7 +510,9 @@ function settingsView() {
 async function boot() {
   const stored = await chrome.storage.local.get("apiBase");
   if (typeof stored.apiBase === "string" && stored.apiBase) s.apiBase = stored.apiBase;
+  s.hasVault = (await chromeStorage.get()) !== undefined;
   render();
+  void loadAllTools(s.apiBase).then((tools) => { s.allTools = tools; render(); });
   await refreshTab();
   if (!fixedTabId) {
     chrome.tabs.onActivated.addListener(() => void refreshTab());

@@ -100,6 +100,11 @@ test("apply via MCP: confirm → OTP → CAPTCHA → confirm → succeeded with 
   const live = (await (await fetch(`http://localhost:${port(mcpHttp)}/api/runs`)).json()) as { id: string; toolName?: string; steps: unknown[] }[];
   expect(live.find((x) => x.id === r.run_id)).toMatchObject({ toolName: "apply_scholarship", steps: expect.any(Array) });
 
+  // similar forms: the status check can run with what the user already has (application ID from this run + DOB)
+  const sugg = r.suggestions as { tool: string; reuses: string[]; still_needed: string[] }[];
+  expect(sugg[0]).toEqual({ tool: "scholarship__check_application_status", title: expect.any(String), reuses: expect.arrayContaining(["Application ID", "Date of birth"]), still_needed: [] });
+  expect(r.message).toMatch(/Similar forms the user may also want: .*only start one if the user says yes/);
+
   const status = await call("scholarship__check_application_status", { application_id: r.outputs!.application_id, date_of_birth: "2005-04-12" });
   expect(status).toMatchObject({ status: "succeeded", outputs: { application_status: "Under verification" } });
 }, 90_000);
@@ -114,6 +119,7 @@ test("dry run via MCP stops before Send OTP", async () => {
   const r = await call("scholarship__apply_scholarship", { ...inputs, mcpify_dry_run: true });
   expect(r.status).toBe("dry_run_complete");
   expect(r.message).toMatch(/Nothing was sent/);
+  expect((r.suggestions as { tool: string }[]).map((x) => x.tool)).toContain("buspass__renew_bus_pass");
 }, 60_000);
 
 test("bad inputs are rejected before any browser work", async () => {

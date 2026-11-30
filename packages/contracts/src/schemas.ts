@@ -270,6 +270,8 @@ export const ToolCallResultSchema = z.object({
   outputs: z.record(z.string(), z.string()).optional(),
   receipt_id: z.string().optional(),
   error: z.string().optional(),
+  /** After a finished run: other forms that ask for the same details (§18). `tool` is the MCP tool name. */
+  suggestions: z.array(z.object({ tool: z.string(), title: z.string(), reuses: z.array(z.string()), still_needed: z.array(z.string()) })).optional(),
 });
 
 // ── Inferred types ───────────────────────────────────────────────────────────

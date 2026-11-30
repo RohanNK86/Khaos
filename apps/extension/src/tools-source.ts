@@ -39,3 +39,18 @@ export async function loadTools(apiBase: string, origin: string, f: typeof fetch
   }
   return bundledTools(origin);
 }
+
+/** Every approved official tool (all sites), for "similar forms" suggestions. Bundled golden tools when the API is down. */
+export async function loadAllTools(apiBase: string, f: typeof fetch = fetch): Promise<Tool[]> {
+  try {
+    const r = await f(`${apiBase}/tools?status=approved&scope=official`);
+    if (r.ok) {
+      const body = (await r.json()) as unknown[];
+      const tools = body.map((t) => ToolSchema.safeParse(t)).flatMap((x) => (x.success ? [x.data as Tool] : []));
+      if (tools.length) return tools;
+    }
+  } catch {
+    // API down: fall through
+  }
+  return [applyScholarship, checkStatus].map((t) => ToolSchema.parse(t) as Tool);
+}

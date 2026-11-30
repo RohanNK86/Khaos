@@ -127,3 +127,34 @@ async function captchaOfLatestSession(): Promise<string> {
   const res = await fetch(`${portalBase}/__lab/captcha?session=latest`, { headers: TOKEN });
   return ((await res.json()) as { captcha: string }).captcha;
 }
+
+test("MCPify Hub: installed community tools appear only on the personal endpoint, as dry-run previews", async () => {
+  const j = async <T>(path: string, body?: unknown, token?: string) =>
+    (await (await fetch(apiBase + path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })).json()) as T;
+  const { token } = await j<{ token: string }>("/hub/auth/dev", { login: "asha" });
+  const golden = await j<Record<string, unknown>>("/tools/5c1a0b6e-0000-4000-8000-000000000001");
+  const { id: _i, createdAt: _c, updatedAt: _u, version: _v, status: _s, ...body } = golden;
+  const draft = await j<{ id: string }>("/tools", body);
+  await j("/hub/tools", { draftToolId: draft.id, summary: "Community copy" }, token);
+  await j(`/hub/tools/${draft.id}/install`, {}, token);
+  const { mcpKey } = await j<{ mcpKey: string }>("/hub/me", undefined, token);
+
+  const mine = new Client({ name: "hub", version: "0.0.0" });
+  await mine.connect(new StreamableHTTPClientTransport(new URL(`http://localhost:${port(mcpHttp)}/u/${mcpKey}/mcp`)));
+  try {
+    const { tools } = await mine.listTools();
+    const community = tools.find((t) => t.name === "scholarship__apply_scholarship__asha");
+    expect(community?.description).toMatch(/not verified yet: it only runs as a dry run/);
+    expect(tools.map((t) => t.name)).toContain("scholarship__apply_scholarship");
+    expect((await client.listTools()).tools.map((t) => t.name)).not.toContain("scholarship__apply_scholarship__asha");
+    const res = await mine.callTool({ name: "scholarship__apply_scholarship__asha", arguments: inputs });
+    const r = JSON.parse((res.content as { text: string }[])[0]!.text) as R;
+    expect(r.status).toBe("dry_run_complete");
+  } finally {
+    await mine.close();
+  }
+}, 120_000);

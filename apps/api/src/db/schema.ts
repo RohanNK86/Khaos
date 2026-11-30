@@ -1,5 +1,5 @@
-import { index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
-import type { Recording, RepairProposal, Receipt, Run, Tool } from "@mcpify/contracts";
+import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import type { HubHealth, Recording, RepairProposal, Receipt, Run, Tool } from "@mcpify/contracts";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "string" });
 
@@ -72,4 +72,79 @@ export const auditEvents = pgTable(
     detail: text("detail"),
   },
   (t) => [index("audit_site_idx").on(t.siteId, t.at)],
+);
+
+// ── MCPify Hub (01-CONTRACTS §17) ─────────────────────────────────────────────
+export const hubUsers = pgTable("hub_users", {
+  id: text("id").primaryKey(),
+  githubId: text("github_id").unique(),
+  login: text("login").notNull().unique(),
+  name: text("name"),
+  avatarUrl: text("avatar_url"),
+  /** Secret path segment of the personal MCP endpoint. */
+  mcpKey: text("mcp_key").notNull().unique(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** Session tokens are stored as SHA-256 hashes only. */
+export const hubSessions = pgTable("hub_sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const hubListings = pgTable("hub_listings", {
+  toolId: text("tool_id").primaryKey(),
+  authorId: text("author_id").notNull(),
+  summary: text("summary").notNull(),
+  tags: jsonb("tags").$type<string[]>().notNull(),
+  exampleInputs: jsonb("example_inputs").$type<Record<string, string>>().notNull(),
+  verified: boolean("verified").notNull().default(false),
+  verifiedBy: text("verified_by"),
+  requestId: text("request_id"),
+  health: jsonb("health").$type<HubHealth>().notNull(),
+  /** Run ids of health checks (not counted as usage). */
+  checkRunIds: jsonb("check_run_ids").$type<string[]>().notNull().default([]),
+  publishedAt: ts("published_at").notNull().defaultNow(),
+});
+
+export const hubStars = pgTable("hub_stars", { userId: text("user_id").notNull(), toolId: text("tool_id").notNull() }, (t) => [primaryKey({ columns: [t.userId, t.toolId] })]);
+
+export const hubInstalls = pgTable("hub_installs", { userId: text("user_id").notNull(), toolId: text("tool_id").notNull() }, (t) => [primaryKey({ columns: [t.userId, t.toolId] })]);
+
+export const hubFixes = pgTable("hub_fixes", {
+  id: text("id").primaryKey(),
+  toolId: text("tool_id").notNull(),
+  draftToolId: text("draft_tool_id").notNull(),
+  authorId: text("author_id").notNull(),
+  note: text("note").notNull(),
+  status: text("status").$type<"open" | "accepted" | "rejected">().notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  decidedAt: ts("decided_at"),
+});
+
+export const hubRequests = pgTable("hub_requests", {
+  id: text("id").primaryKey(),
+  siteUrl: text("site_url").notNull(),
+  title: text("title").notNull(),
+  detail: text("detail").notNull(),
+  authorId: text("author_id").notNull(),
+  reward: integer("reward").notNull(),
+  status: text("status").$type<"open" | "fulfilled">().notNull(),
+  fulfilledBy: text("fulfilled_by"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** Credit ledger. `key` makes every award idempotent (e.g. "star:<user>:<tool>"). Usage credits are computed, not stored. */
+export const hubCredits = pgTable(
+  "hub_credits",
+  {
+    key: text("key").primaryKey(),
+    userId: text("user_id").notNull(),
+    amount: integer("amount").notNull(),
+    reason: text("reason").notNull(),
+    toolId: text("tool_id"),
+    at: ts("at").notNull().defaultNow(),
+  },
+  (t) => [index("hub_credits_user_idx").on(t.userId)],
 );

@@ -24,10 +24,10 @@ export async function createTool(store: Store, body: Record<string, unknown>): P
   return tool;
 }
 
-/** Approve the latest version; any other approved tool with the same site + name is disabled (the new one replaces it). */
+/** Approve the latest version; any other official approved tool with the same site + name is disabled (the new one replaces it). Community (Hub) tools are never replaced. */
 export async function approveTool(store: Store, id: string): Promise<Tool> {
   const tool = await mustTool(store, id);
-  const rivals = await store.listLatestTools({ siteId: tool.siteId, status: "approved" });
+  const rivals = await store.listOfficialTools({ siteId: tool.siteId, status: "approved" });
   for (const other of rivals.filter((t) => t.name === tool.name && t.id !== tool.id)) {
     await store.setToolStatus(other, "disabled");
     await store.audit({ siteId: other.siteId, toolId: other.id, actor: "system", action: "tool.disabled", detail: `replaced by ${tool.id}` });

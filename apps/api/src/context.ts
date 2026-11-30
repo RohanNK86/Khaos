@@ -1,4 +1,6 @@
 import type { BlobStore, Signer } from "@mcpify/storage";
+import type { HubService } from "./hub/service.js";
+import type { HubStore } from "./hub/store.js";
 import type { RunManager } from "./runs/run-manager.js";
 import type { Store } from "./store.js";
 
@@ -8,4 +10,6 @@ export interface Ctx {
   blobs: BlobStore;
   signer: Signer;
   runs: RunManager;
+  hub: HubStore;
+  hubService: HubService;
 }

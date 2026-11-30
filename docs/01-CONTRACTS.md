@@ -328,3 +328,33 @@ Every interactive element also gets a stable `data-mcpify="<name>"` attribute in
 - **Self-repair inside live runs (API):** when a server-side run fails a step, the API runs Verified Selective Repair and files the proposal (same rule as `POST /repairs`). `auto_applied` → the tool becomes v+1 and the **same run continues** from the repaired step in the same page (trace shows the failed attempt, then the passed one; `run.toolVersion` is the new version). `pending` → the run ends `repair_pending`. `needs_rerecord` → the run stays `failed`. Turn off with `MCPIFY_SELF_REPAIR=0`.
 - **New API endpoints:** `GET /recordings?limit=`, `GET /receipts?limit=`, `GET /tools/:id/versions` (newest first), `GET /runs/:id/blocked` (requests blocked by the dry-run network guard).
 - **Approving a tool** disables any other approved tool with the same site and name (a compiled tool replaces the golden one).
+
+## 17. MCPify Hub (v1.3, 30 Nov): community tools
+Types and credit rules: `packages/contracts/src/hub.ts` (`HubListingView`, `HubFix`, `HubRequest`, `HubMe`, `HubMcpEntry`, `HUB_CREDITS`, `hubMcpToolName`).
+
+- **Community tool** = a compiled draft published by a signed-in user (`POST /hub/tools`). Its tool row becomes `approved`, but:
+  - it is **never** an official tool: excluded from `/sites/manifest`, from `GET /tools?scope=official`, from the main `/mcp`, and never replaced/disabled by `approveTool`;
+  - until a maintainer verifies it, **every run is forced to a dry run by the API** (`POST /runs`), whatever the caller asks.
+- One tool per (author, site, task name); a second one is a 409 ("propose it as a fix").
+- **Health check** = dry run with the listing's `exampleInputs` (dummy data). Results: `passing` | `failing` | `needs_input`. Runs one at a time; check runs never count as usage.
+- **Personal MCP:** `POST <mcp>/u/<mcpKey>/mcp` lists official tools + the user's installed Hub tools as `${slug}__${name}__${author}`; unverified ones are dry-run only. `mcpKey` is secret and rotatable.
+- **Auth:** reads are public; writes need `authorization: Bearer <session token>`. Sign-in with GitHub (OAuth, only the public profile, token not stored) or, when GitHub is not configured, local sign-in by name (every user is a maintainer in local mode). Session tokens are stored as SHA-256 hashes.
+
+| Method | Path | |
+|---|---|---|
+| GET | `/hub/auth/config` | → `{ github, dev }` |
+| GET | `/hub/auth/github` → GitHub → `/hub/auth/github/callback` | → redirect `${HUB_WEB_URL}/hub/auth?ticket=` |
+| POST | `/hub/auth/exchange` | `{ ticket }` → `HubSession` (one-time, 2 min) |
+| POST | `/hub/auth/dev` | `{ login }` → `HubSession` (local mode only) |
+| POST | `/hub/auth/logout` | → `{ ok }` |
+| GET | `/hub/me` · POST `/hub/me/mcp-key` | → `HubMe` · → `{ mcpKey }` (rotate) |
+| GET | `/hub/tools?q=&sort=stars\|runs\|new&author=` | → `HubListingView[]` |
+| GET / POST | `/hub/tools/:id` · `/hub/tools` | → view · `PublishBody` → view |
+| POST | `/hub/tools/:id/check` | author or maintainer → `HubHealth` |
+| POST | `/hub/tools/:id/verify` | maintainer, health must be passing → view |
+| POST | `/hub/tools/:id/star` · `/install` | `{ on }` → view (no self-stars) |
+| GET / POST | `/hub/tools/:id/fixes` | → `HubFix[]` · `{ draftToolId, note }` → `HubFix` |
+| POST | `/hub/fixes/:id/decide` | `{ accept }` (author or maintainer) → `HubFix`; accept = tool v+1 with the draft's steps/inputs |
+| GET / POST | `/hub/requests` | → `HubRequest[]` · `{ siteUrl, title, detail }` → `HubRequest` |
+| GET | `/hub/leaderboard` | → `HubLeader[]` |
+| GET | `/hub/mcp/:mcpKey` | → `HubMcpEntry[]` (used by the MCP server) |

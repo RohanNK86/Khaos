@@ -5,16 +5,21 @@ export interface Entry {
   mcpName: string;
   tool: Tool;
   site: Site;
+  /** Unverified community (Hub) tool: dry runs only. */
+  previewOnly?: boolean;
+  /** Hub author login, for community tools. */
+  author?: string;
 }
 
 const TTL_MS = 10_000;
 
-/** Approved tools from the API as MCP entries, cached ~10 s. Also caches tool versions for run messages. */
+/** Approved tools from the API as MCP entries, cached ~10 s. Also caches tool versions for run messages.
+ *  With an `mcpKey` it is a personal catalog: official tools + that user's installed MCPify Hub tools. */
 export class Catalog {
   private cache?: { at: number; entries: Promise<Entry[]> };
   private versions = new Map<string, Promise<Tool>>();
 
-  constructor(private api: ApiClient, private ttlMs = TTL_MS) {}
+  constructor(private api: ApiClient, private ttlMs = TTL_MS, private mcpKey?: string) {}
 
   entries(): Promise<Entry[]> {
     if (!this.cache || Date.now() - this.cache.at > this.ttlMs) {
@@ -42,6 +47,7 @@ export class Catalog {
   }
 
   private async load(): Promise<Entry[]> {
+    if (this.mcpKey) return this.api.hubCatalog(this.mcpKey);
     const [sites, tools] = await Promise.all([this.api.sites(), this.api.approvedTools()]);
     const byId = new Map(sites.map((s) => [s.id, s]));
     const out = new Map<string, Entry>();

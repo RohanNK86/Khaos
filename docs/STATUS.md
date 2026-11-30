@@ -25,4 +25,5 @@ When marking ✅, fill in the short commit hash and date. Always `git pull --reb
 | C16 | Benchmarks | Subhash | 🟡 | 807bd36 | 2026-11-26 | MCPify measured (5 flows × 20); computer-use baseline needs a key |
 | C17 | Real gov sites dry-run | Chaitanya | 🟡 | | 2026-11-27 | India Post Calculate Postage: dry run verified (4 steps, POST blocked, nothing sent); 1 site so far |
 | C18 | Public deployment | Subhash | 🟡 | 27a58c7 | 2026-11-26 | deploy files ready in infra/; not deployed (on hold) |
+| C31 | MCPify Hub (community tools) | Subhash | ✅ | | 2026-11-30 | publish, health checks, stars, installs, personal MCP, fixes, requests, credits; GitHub sign-in (needs an OAuth app) |
 | C19 | Integration freeze | All | ⬜ |  |  | full rehearsal with the team |

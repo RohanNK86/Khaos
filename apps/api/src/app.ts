@@ -5,9 +5,12 @@ import { FsBlobStore, LocalEd25519Signer, type BlobStore, type Signer } from "@m
 import type { Ctx } from "./context.js";
 import { openDb } from "./db/client.js";
 import { installErrorHandling } from "./http.js";
+import { HubService } from "./hub/service.js";
+import { HubStore } from "./hub/store.js";
 import { DATA, p } from "./paths.js";
 import { agentRoutes } from "./routes/agent.js";
 import { blobRoutes } from "./routes/blobs.js";
+import { hubRoutes } from "./routes/hub.js";
 import { receiptRoutes } from "./routes/receipts.js";
 import { registryRoutes } from "./routes/registry.js";
 import { repairRoutes } from "./routes/repairs.js";
@@ -32,6 +35,8 @@ export interface ApiOptions {
   mcpifyJsPath?: string;
   /** Repair failed steps inside live runs (default on; env MCPIFY_SELF_REPAIR=0 turns it off). */
   selfRepair?: boolean;
+  /** Hub: start a health check right after publish/fix (default on; tests call it themselves). */
+  hubAutoCheck?: boolean;
 }
 
 export interface Api {
@@ -50,6 +55,7 @@ export async function buildApp(ctx: Ctx, opts: Pick<ApiOptions, "logger" | "mcpi
   receiptRoutes(app, ctx);
   repairRoutes(app, ctx);
   await blobRoutes(app, ctx);
+  hubRoutes(app, ctx);
   agentRoutes(app);
   staticRoutes(app, opts.mcpifyJsPath);
   return app;
@@ -64,7 +70,8 @@ export async function createApi(opts: ApiOptions = {}): Promise<Api> {
   const signer = opts.signer ?? new LocalEd25519Signer(process.env.KEY_DIR ? p(process.env.KEY_DIR) : join(DATA, "keys"));
   const headless = opts.headless ?? process.env.HEADLESS === "1";
   const runs = new RunManager({ store, blobs, signer, headless, showActions: opts.showActions });
-  const ctx: Ctx = { store, blobs, signer, runs };
+  const hub = new HubStore(handle.db);
+  const ctx: Ctx = { store, blobs, signer, runs, hub, hubService: new HubService(store, hub, runs, opts.hubAutoCheck ?? true) };
   if (opts.selfRepair ?? process.env.MCPIFY_SELF_REPAIR !== "0") setRepairHandler(createSelfRepairHandler(store, blobs));
   const app = await buildApp(ctx, opts);
   return {

@@ -40,12 +40,12 @@ export function buildMcpServer(catalog: Catalog, api: ApiClient): Server {
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: [
-      ...(await catalog.entries()).map(({ mcpName, tool, site }): McpTool => ({
+      ...(await catalog.entries()).map(({ mcpName, tool, site, previewOnly, author }): McpTool => ({
         name: mcpName,
-        title: `${tool.title} (${site.name})`,
-        description: tool.description + (site.mode === "user_only" ? "\n\nThis is a third-party site: MCPify only runs it in dry-run mode." : "") + SUFFIX,
+        title: `${tool.title} (${site.name})${author ? ` by @${author}` : ""}`,
+        description: tool.description + (site.mode === "user_only" ? "\n\nThis is a third-party site: MCPify only runs it in dry-run mode." : "") + community(author, previewOnly) + SUFFIX,
         inputSchema: withDryRun(tool),
-        annotations: { readOnlyHint: !tool.steps.some((s) => s.risk === "commit"), openWorldHint: true },
+        annotations: { readOnlyHint: previewOnly === true || !tool.steps.some((s) => s.risk === "commit"), openWorldHint: true },
       })),
       ...FIXED,
     ],
@@ -84,11 +84,19 @@ export function buildMcpServer(catalog: Catalog, api: ApiClient): Server {
     if (!entry) throw new Error(`unknown tool ${name}`);
     const { mcpify_dry_run, ...inputs } = args;
     // the API validates and coerces inputs ("Please fix the inputs: ...") and forces dry runs on user_only sites
-    const dryRun = mcpify_dry_run === true || entry.site.mode === "user_only";
+    // the API also forces dry runs for unverified community tools
+    const dryRun = mcpify_dry_run === true || entry.site.mode === "user_only" || entry.previewOnly === true;
     return result(await api.startRun({ toolId: entry.tool.id, inputs, mode: "owner", dryRun }), entry.tool);
   }
 
   return server;
+}
+
+function community(author?: string, previewOnly?: boolean): string {
+  if (!author) return "";
+  return previewOnly
+    ? `\n\nCommunity tool by @${author} from the MCPify Hub, not verified yet: it only runs as a dry run (fills and checks every step, sends nothing). Tell the user they must press the final button themselves.`
+    : `\n\nCommunity tool by @${author} from the MCPify Hub, verified by a maintainer.`;
 }
 
 function withDryRun(tool: Tool) {

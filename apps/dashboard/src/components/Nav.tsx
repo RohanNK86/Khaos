@@ -10,6 +10,7 @@ const LINKS = [
   ["/repairs", "Repairs"],
   ["/receipts", "Receipts"],
   ["/audit", "Audit"],
+  ["/hub", "Hub"],
 ] as const;
 
 export function Nav() {

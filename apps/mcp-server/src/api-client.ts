@@ -1,4 +1,4 @@
-import { ReceiptSchema, RunSchema, SiteSchema, ToolSchema, type Receipt, type Run, type Site, type Tool } from "@mcpify/contracts";
+import { HubMcpEntrySchema, ReceiptSchema, RunSchema, SiteSchema, ToolSchema, type HubMcpEntry, type Receipt, type Run, type Site, type Tool } from "@mcpify/contracts";
 import { z } from "zod";
 
 export interface BlockedRequest {
@@ -22,7 +22,10 @@ export class ApiClient {
   constructor(readonly baseUrl = process.env.API_URL ?? "http://localhost:4000") {}
 
   sites = () => this.req("GET", "/sites", z.array(SiteSchema));
-  approvedTools = () => this.req("GET", "/tools?status=approved", z.array(ToolSchema));
+  /** Approved official tools (community Hub tools are only served on personal endpoints). */
+  approvedTools = () => this.req("GET", "/tools?status=approved&scope=official", z.array(ToolSchema));
+  /** A personal catalog: official tools + the user's installed Hub tools. */
+  hubCatalog = (mcpKey: string): Promise<HubMcpEntry[]> => this.req("GET", `/hub/mcp/${enc(mcpKey)}`, z.array(HubMcpEntrySchema));
   toolVersion = (id: string, v: number) => this.req("GET", `/tools/${enc(id)}/versions/${v}`, ToolSchema);
   createTool = (draft: Record<string, unknown>) => this.req("POST", "/tools", ToolSchema, draft);
   approveTool = (id: string) => this.req("POST", `/tools/${enc(id)}/approve`, ToolSchema);

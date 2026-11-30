@@ -25,8 +25,22 @@ export function createMcpHttpApp(opts: McpHttpOptions = {}) {
   const allowedHosts = process.env.MCP_ALLOWED_HOSTS?.split(",").map((h) => h.trim()).filter(Boolean);
   const app = createMcpExpressApp({ host: process.env.MCP_HOST || "localhost", ...(allowedHosts?.length ? { allowedHosts } : {}) });
 
-  app.post("/mcp", async (req: Request, res: Response) => {
-    const server = buildMcpServer(catalog, api);
+  /** Personal catalogs by MCP key (official tools + installed Hub tools), kept for a while for their cache. */
+  const personal = new Map<string, Catalog>();
+  const catalogFor = (key?: string): Catalog => {
+    if (!key) return catalog;
+    let c = personal.get(key);
+    if (!c) {
+      if (personal.size >= 500) personal.delete(personal.keys().next().value!);
+      c = new Catalog(api, opts.cacheMs, key);
+      personal.set(key, c);
+    }
+    return c;
+  };
+
+  const handleMcp = async (req: Request, res: Response) => {
+    const key = typeof req.params.key === "string" ? req.params.key : undefined;
+    const server = buildMcpServer(catalogFor(key), api);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => {
       void transport.close();
@@ -39,12 +53,15 @@ export function createMcpHttpApp(opts: McpHttpOptions = {}) {
       console.error("[mcp] request failed", e);
       if (!res.headersSent) res.status(500).json({ jsonrpc: "2.0", error: { code: -32603, message: "Internal server error" }, id: null });
     }
-  });
+  };
+  app.post("/mcp", handleMcp);
+  /** MCPify Hub personal endpoint: the URL is shown on the Hub "My MCP" page. */
+  app.post("/u/:key/mcp", handleMcp);
   const notAllowed = (_req: Request, res: Response) => {
     res.status(405).json({ jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed." }, id: null });
   };
-  app.get("/mcp", notAllowed);
-  app.delete("/mcp", notAllowed);
+  app.get(["/mcp", "/u/:key/mcp"], notAllowed);
+  app.delete(["/mcp", "/u/:key/mcp"], notAllowed);
 
   const fail = (res: Response, e: unknown) => {
     res.status(e instanceof ApiError ? e.status : 502).json({ error: (e as Error).message });

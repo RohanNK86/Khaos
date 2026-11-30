@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { AuditEvent, Recording, Receipt, RepairProposal, Run, Site, Tool, ToolStatus } from "@mcpify/contracts";
 import type { Db } from "./db/client.js";
-import { auditEvents, receipts, recordings, repairs, runs, sites, tools } from "./db/schema.js";
+import { auditEvents, hubListings, receipts, recordings, repairs, runs, sites, tools } from "./db/schema.js";
 
 export type AuditInput = Omit<AuditEvent, "id" | "at">;
 
@@ -70,6 +70,17 @@ export class Store {
       .map((r) => r.json)
       .filter((t) => (!filter.siteId || t.siteId === filter.siteId) && (!filter.status || t.status === filter.status))
       .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** Ids of community (Hub) tools. They are never served as the site's official tools. */
+  async hubToolIds(): Promise<Set<string>> {
+    return new Set((await this.db.select({ id: hubListings.toolId }).from(hubListings)).map((r) => r.id));
+  }
+
+  /** Approved/draft/... tools without the community (Hub) ones. */
+  async listOfficialTools(filter: { siteId?: string; status?: ToolStatus } = {}): Promise<Tool[]> {
+    const [all, hub] = await Promise.all([this.listLatestTools(filter), this.hubToolIds()]);
+    return all.filter((t) => !hub.has(t.id));
   }
 
   async countTools(): Promise<number> {

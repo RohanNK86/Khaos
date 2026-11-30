@@ -36,6 +36,12 @@ Runs open a visible Chromium window that highlights every action (set `HEADLESS=
 8. **Voice (optional)**: `pnpm voice:up` in another terminal, then talk on `http://localhost:3100`. Needs the one-time ElevenLabs MCP terms (see apps/voice/README.md). Keep it short on the free plan.
 8b. **A real government site, dry run (20 s, best as a recorded clip)**: India Post "Calculate Postage" (no login, no CAPTCHA, no personal data; robots.txt allows normal pages):
    `pnpm --filter @mcpify/bench real-site run real-site/indiapost-postage --video` → a visible browser fills origin PIN, destination PIN and weight, verifies each, stops before "Calculate Postage", and the guard logs the blocked POST. Video: `bench/results/raw/videos/`. Max 3–4 runs in total; it is a real site.
+8c. **MCPify Hub: community tools (60 s)**: dashboard → **Hub**.
+   - **Publish:** sign in as `asha` (local sign-in; on the deployed box it is "Sign in with GitHub") → **Publish** → pick a compiled draft, add tags + dummy example inputs → Publish. The tool page shows the automatic **health check** (a dry run) turn ✔ passing and +50 credits.
+   - **Use:** sign out, sign in as `ravi` → open the tool → **☆ Star** → **Install into my MCP** → **My MCP** shows a personal URL + the `claude mcp add` command. In that MCP the tool is `scholarship__apply_scholarship__asha`: until it is verified it only does **dry runs** (fills and checks, sends nothing).
+   - **Trust:** as maintainer press **Verify** → full runs allowed. **Leaderboard** shows the credits; **Requests** lets anyone ask for a site and pays whoever builds it.
+   - **Fixes:** when a site changes, anyone re-records, compiles and proposes the draft as a **fix**; the author accepts → the tool's next version, fixer earns credits.
+   - Say it: *"Governments verify; the community scales it. Unverified tools can never send anything."*
 9. **Numbers (20 s)**: `bench/results/summary.md`: 100/100 runs, 0 model calls per run, layout-change table. Say only what it measured.
 
 ## If something breaks

@@ -16,7 +16,7 @@ const ContinueBody = z.object({ approve: z.boolean().optional(), value: z.string
 const ListQuery = z.object({ toolId: z.string().optional(), limit: Limit });
 
 /** Server-side runs (01-CONTRACTS §11, §8). Every call returns at the next pause or terminal state. */
-export function runRoutes(app: FastifyInstance, { store, runs }: Ctx): void {
+export function runRoutes(app: FastifyInstance, { store, runs, hub }: Ctx): void {
   app.post("/runs", async (req) => {
     const body = parse(StartBody, req.body);
     const tool = await mustTool(store, body.toolId);
@@ -24,7 +24,10 @@ export function runRoutes(app: FastifyInstance, { store, runs }: Ctx): void {
     const site = found(await store.getSite(tool.siteId), `site ${tool.siteId}`);
     const { inputs, errors } = prepareInputs(tool, body.inputs);
     if (errors.length) throw new HttpError(400, `Please fix the inputs: ${errors.join("; ")}`, errors);
-    return runs.start({ tool, site, inputs, mode: body.mode, dryRun: body.dryRun });
+    // Unverified community (Hub) tools only ever run as dry runs: they fill and check, and send nothing.
+    const listing = await hub.listing(tool.id);
+    const dryRun = body.dryRun || (listing !== undefined && !listing.verified);
+    return runs.start({ tool, site, inputs, mode: body.mode, dryRun });
   });
 
   app.post("/runs/report", async (req) => {

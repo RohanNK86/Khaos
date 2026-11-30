@@ -14,6 +14,7 @@ Nothing here has been deployed. It needs your AWS account, a `.xyz` domain with 
    ```
 4. Check: `https://api.<domain>/health`, `https://mcp.<domain>/mcp` (MCP Inspector), `https://app.<domain>`.
 5. Put `PUBLIC_MCP_URL=https://mcp.<domain>/mcp` into `.env` and into the ElevenLabs agent (apps/voice/README.md).
+6. **MCPify Hub sign-in:** create a GitHub OAuth app (github.com → Settings → Developer settings → OAuth Apps → New): homepage `https://app.<domain>`, callback `https://api.<domain>/hub/auth/github/callback`. Put `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `HUB_MAINTAINERS=<your logins>`, `PUBLIC_API_URL=https://api.<domain>`, `HUB_WEB_URL=https://app.<domain>` into `.env`. With GitHub configured, local sign-in by name is switched off.
 
 Notes:
 - Portals 2/3 and the dashboard must use public URLs: set `API_URL=https://api.<domain>` (portals embed `mcpify.js` from it).

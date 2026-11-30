@@ -7,7 +7,12 @@ import { HttpError, IdParams, Limit, found, notFound, parse } from "../http.js";
 import { approveTool, createTool, disableTool, mustTool, patchTool } from "../tools-service.js";
 
 const NewSite = SiteSchema.omit({ id: true });
-const ToolQuery = z.object({ siteId: z.string().optional(), status: ToolStatusSchema.optional() });
+const ToolQuery = z.object({
+  siteId: z.string().optional(),
+  status: ToolStatusSchema.optional(),
+  /** official = without community (Hub) tools (used by the main MCP endpoint). */
+  scope: z.enum(["all", "official"]).default("all"),
+});
 const VersionParams = z.object({ id: z.string().min(1), v: z.coerce.number().int().min(1) });
 const PatchBody = z.object({ stepId: z.string().min(1), step: StepContractSchema, reason: z.string().min(1) });
 const LimitQuery = z.object({ limit: Limit });
@@ -33,7 +38,7 @@ export function registryRoutes(app: FastifyInstance, { store }: Ctx): void {
     const { origin } = parse(z.object({ origin: z.string().min(1) }), req.query, "query");
     const site = await store.siteByOrigin(origin.replace(/\/$/, ""));
     if (!site) throw notFound(`site with origin ${origin}`);
-    return { site, tools: await store.listLatestTools({ siteId: site.id, status: "approved" }) };
+    return { site, tools: await store.listOfficialTools({ siteId: site.id, status: "approved" }) };
   });
 
   app.post("/recordings", async (req) => {
@@ -51,7 +56,10 @@ export function registryRoutes(app: FastifyInstance, { store }: Ctx): void {
 
   app.post("/tools", async (req) => createTool(store, parse(z.record(z.string(), z.unknown()), req.body, "tool")));
 
-  app.get("/tools", async (req) => store.listLatestTools(parse(ToolQuery, req.query, "query")));
+  app.get("/tools", async (req) => {
+    const { scope, ...filter } = parse(ToolQuery, req.query, "query");
+    return scope === "official" ? store.listOfficialTools(filter) : store.listLatestTools(filter);
+  });
 
   app.get("/tools/:id", async (req) => mustTool(store, parse(IdParams, req.params, "params").id));
 

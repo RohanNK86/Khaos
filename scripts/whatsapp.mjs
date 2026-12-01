@@ -25,20 +25,38 @@ function run(cmd, args, opts = {}) {
   return child;
 }
 
-/** Start a quick tunnel and resolve with its https URL (cloudflared prints it on stderr). */
-function tunnel(port, hostHeader) {
+/** One attempt at a quick tunnel: resolves with its https URL (cloudflared prints it on stderr). */
+function tunnelOnce(port, hostHeader) {
   return new Promise((resolve, reject) => {
     const args = ["exec", "cloudflared", "tunnel", "--no-autoupdate", "--url", `http://localhost:${port}`, ...(hostHeader ? ["--http-host-header", `localhost:${port}`] : [])];
     const child = run("pnpm", args, { capture: true });
-    const timer = setTimeout(() => reject(new Error(`no tunnel URL for :${port} after 60 s`)), 60_000);
+    let log = "";
+    const timer = setTimeout(() => { child.kill("SIGINT"); reject(new Error(`no tunnel URL for :${port} after 60 s`)); }, 60_000);
     const onData = (buf) => {
+      log = (log + buf.toString()).slice(-2000);
       const m = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(buf.toString());
       if (m) { clearTimeout(timer); resolve(m[0]); }
     };
     child.stdout.on("data", onData);
     child.stderr.on("data", onData);
-    child.on("exit", (code) => reject(new Error(`cloudflared for :${port} exited (${code})`)));
+    child.on("exit", (code) => {
+      clearTimeout(timer);
+      const why = log.split("\n").filter((l) => /ERR|error|failed|429/i.test(l)).slice(-2).join("\n   ");
+      reject(new Error(`cloudflared for :${port} exited (${code})${why ? `\n   ${why}` : ""}`));
+    });
   });
+}
+
+/** Quick tunnels are rate-limited (HTTP 429 after many starts): retry with growing waits before giving up. */
+async function tunnel(port, hostHeader) {
+  const waits = [15, 30, 60, 120];
+  for (let i = 0; ; i++) {
+    try { return await tunnelOnce(port, hostHeader); } catch (err) {
+      if (i >= waits.length) throw new Error(`${err.message}\n   Cloudflare's free quick tunnels are refusing new tunnels for now (rate limit). Wait 15-30 min and try again.`);
+      console.log(`[chatbot] tunnel for :${port} failed (${err.message.split("\n").slice(-1)[0].trim()}); retrying in ${waits[i]} s…`);
+      await new Promise((r) => setTimeout(r, waits[i] * 1000));
+    }
+  }
 }
 
 async function waitFor(url, ms = 180_000) {
@@ -64,7 +82,16 @@ if (busy.length) {
 }
 
 console.log("[chatbot] opening two free Cloudflare tunnels…");
-const [mcpBase, dashboardUrl] = await Promise.all([tunnel(4100, true), tunnel(3000, false)]);
+// one after the other: two simultaneous requests trip the quick-tunnel rate limit more often
+let mcpBase, dashboardUrl;
+try {
+  mcpBase = await tunnel(4100, true);
+  dashboardUrl = await tunnel(3000, false);
+} catch (err) {
+  console.error(`[chatbot] ${err.message}`);
+  stopAll();
+  process.exit(1);
+}
 
 console.log("[chatbot] starting MCPify with public seal links…");
 const env = { DASHBOARD_URL: dashboardUrl };

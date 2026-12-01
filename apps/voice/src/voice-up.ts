@@ -6,6 +6,9 @@
  *     and updates its instructions and greeting from agent-config.json,
  *  4. keeps the tunnel open until Ctrl+C.
  * Nothing here spends voice characters; only talking to the agent does. Start `pnpm demo` first.
+ *
+ * `pnpm voice:up --url https://<host>/mcp` reuses a public MCP URL that already works (e.g. the one `pnpm telegram`
+ * prints, or https://mcp.<domain>/mcp on AWS): no second tunnel, and the command exits once the agent is updated.
  */
 import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -63,8 +66,18 @@ function openTunnel(): Promise<{ url: string; stop(): void }> {
   });
 }
 
-async function waitPublic(url: string) {
-  await new Promise((r) => setTimeout(r, 8000)); // let the new hostname reach DNS before the first lookup (avoids a cached "not found")
+/** `--url <https://…/mcp>` (or VOICE_MCP_URL): an MCP URL that is already public. */
+function givenUrl(): string | undefined {
+  const i = process.argv.indexOf("--url");
+  const raw = (i >= 0 ? process.argv[i + 1] : undefined) ?? process.env.VOICE_MCP_URL;
+  if (!raw) return undefined;
+  const u = new URL(raw);
+  if (u.protocol !== "https:") throw new Error("--url must be an https URL (ElevenLabs only reaches public HTTPS servers)");
+  return u.pathname.endsWith("/mcp") ? u.toString() : new URL("/mcp", u).toString();
+}
+
+async function waitPublic(url: string, fresh = true) {
+  if (fresh) await new Promise((r) => setTimeout(r, 8000)); // let the new hostname reach DNS before the first lookup (avoids a cached "not found")
   for (let i = 0; i < 40; i++) {
     const ok = await fetch(`${url}/health`, { signal: AbortSignal.timeout(5000) }).then((r) => r.ok, () => false);
     if (ok) return;
@@ -78,14 +91,23 @@ async function main() {
   const key = process.env.ELEVENLABS_API_KEY;
   if (!key) throw new Error("ELEVENLABS_API_KEY is empty in .env");
   const el = new ElevenLabs(key);
-  await waitForMcp();
-
-  const tunnel = await openTunnel();
-  process.on("exit", () => tunnel.stop());
-  const mcpUrl = `${tunnel.url}/mcp`;
-  console.log(`[voice] tunnel opened, waiting for it to be reachable…`);
-  await waitPublic(tunnel.url);
-  console.log(`[voice] public MCP URL (temporary): ${mcpUrl}`);
+  const given = givenUrl();
+  let tunnel: { url: string; stop(): void } | undefined;
+  let mcpUrl: string;
+  if (given) {
+    mcpUrl = given;
+    await waitPublic(given.replace(/\/mcp\/?$/, ""), false);
+    console.log(`[voice] using the public MCP URL you gave: ${mcpUrl}`);
+  } else {
+    await waitForMcp();
+    const t = await openTunnel();
+    tunnel = t;
+    process.on("exit", () => t.stop());
+    mcpUrl = `${t.url}/mcp`;
+    console.log(`[voice] tunnel opened, waiting for it to be reachable…`);
+    await waitPublic(t.url);
+    console.log(`[voice] public MCP URL (temporary): ${mcpUrl}`);
+  }
 
   const old = (await el.listMcpServers()).mcp_servers.filter((s) => s.config.name === SERVER_NAME);
   const server = await el.createMcpServer(mcpUrl, SERVER_NAME);
@@ -105,9 +127,14 @@ async function main() {
   setEnv("PUBLIC_MCP_URL", mcpUrl);
   for (const s of old) console.log(`[voice] old registration ${s.id}: ${(await el.deleteMcpServer(s.id)) ? "removed" : "left (remove it in the dashboard if you like)"}`);
 
-  console.log("\n[voice] Ready. Open http://localhost:3100 (pnpm --filter @mcpify/voice dev) or the agent in the ElevenLabs dashboard and talk.");
+  console.log("\n[voice] Ready. Talk from the Sahayak button (Bus Pass portal, voice page) or the agent in the ElevenLabs dashboard.");
+  if (!tunnel) {
+    console.log("[voice] Talking uses your free ElevenLabs allowance: keep test calls short. Keep the process serving that URL running.\n");
+    return;
+  }
   console.log("[voice] Talking uses your free ElevenLabs allowance: keep test calls short. Press Ctrl+C to close the tunnel.\n");
-  process.on("SIGINT", () => { tunnel.stop(); console.log("[voice] tunnel closed"); process.exit(0); });
+  const t = tunnel;
+  process.on("SIGINT", () => { t.stop(); console.log("[voice] tunnel closed"); process.exit(0); });
   await new Promise(() => undefined);
 }
 

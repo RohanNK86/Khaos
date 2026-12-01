@@ -13,7 +13,7 @@ const TODAY = new Date("2026-12-01T10:00:00Z");
 
 describe("autopilot fixtures (A4)", () => {
   test("every fixture parses: tools, cascades, 4 listing-only schemes, 3 personas", () => {
-    expect(tools.length).toBe(5);
+    expect(tools.length).toBe(7); // 5 portal tools + 2 Demo Bazaar store tools (portal 4)
     expect(cascades.map((c) => c.id)).toEqual(["class12_passed"]);
     expect(schemes).toHaveLength(4);
     for (const s of schemes) expect(s.benefit?.demoData).toBe(true);

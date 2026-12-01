@@ -1,5 +1,7 @@
 # MCPify on WhatsApp (n8n + WhatsApp Cloud API)
 
+> Simpler alternative for the demo: **Telegram** (one BotFather token, no Meta setup): see docs/TELEGRAM.md.
+
 People message a WhatsApp number in plain language ("I want to apply for the scholarship"). An n8n workflow with an
 AI agent asks for the missing details, runs the MCPify tool through MCP, sends the **seal link** for the final submit,
 the **CAPTCHA picture** when the site shows one, asks for the **OTP**, and replies with the result (Application ID,

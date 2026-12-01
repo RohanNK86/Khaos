@@ -1,18 +1,14 @@
 /** Autopilot (01-CONTRACTS §21) shapes and API calls used by the dashboard. */
 import {
-  CascadeRunSchema, CascadeSchema, PortalHealthSchema, ReceiptSchema, RunSchema,
-  type Cascade, type CascadeRun, type PortalHealth, type Receipt, type Run,
+  CascadeRunSchema, CascadeSchema, PortalHealthSchema, ReceiptSchema, RunSchema, SealStatusSchema,
+  type Cascade, type CascadeRun, type PortalHealth, type Receipt, type Run, type SealStatus,
 } from "@mcpify/contracts";
 import type { RadarResult } from "@mcpify/autopilot";
 import { z } from "zod";
 
 export type { RadarItem, RadarResult, Verdict } from "@mcpify/autopilot";
 
-export interface SealStatus {
-  enabled: boolean;
-  registered: number;
-  fallback: "none" | "code";
-}
+export type { SealStatus } from "@mcpify/contracts";
 
 /** WebAuthn request options from the API (challenge = the run's preview digest), plus the fallback code when on. */
 export interface SealOptions {
@@ -42,6 +38,10 @@ export interface AutopilotApi {
   sealRegisterVerify(response: unknown): Promise<{ ok: boolean; credentialId: string }>;
   sealOptions(runId: string): Promise<SealOptions>;
   seal(runId: string, body: unknown): Promise<Run>;
+  /** Set or change the seal password (`currentPassword` once one is set). */
+  sealSetPassword(body: { password: string; currentPassword?: string }): Promise<{ ok: boolean }>;
+  /** Approve the run's sealed step with the seal password; `digest` = the preview digest shown on the page. */
+  sealWithPassword(runId: string, body: { password: string; digest: string }): Promise<Run>;
   radar(details: Record<string, string>): Promise<RadarResult>;
   listCascades(): Promise<Cascade[]>;
   matchCascade(text: string): Promise<{ cascade?: Cascade; confidence: number }>;
@@ -68,11 +68,13 @@ export function autopilotHttp(call: Call): AutopilotApi {
     listReceipts: (limit = 20) => call(zp(ReceiptSchema.array()), "GET", `/receipts?limit=${limit}`),
     startRun: (body) => call(zp(RunSchema), "POST", "/runs", { ...body, mode: "owner" }),
     answerRun: (id, body) => call(zp(RunSchema.extend({ sealUrl: z.string().optional() })), "POST", `/runs/${enc(id)}/continue`, body),
-    sealStatus: () => call(obj<SealStatus>(["enabled", "registered", "fallback"]), "GET", "/seal/status"),
+    sealStatus: () => call(zp(SealStatusSchema), "GET", "/seal/status"),
     sealRegisterOptions: (user) => call(obj<Record<string, unknown>>(["challenge"]), "POST", "/seal/register/options", { user }),
     sealRegisterVerify: (response) => call(obj<{ ok: boolean; credentialId: string }>(["ok"]), "POST", "/seal/register/verify", response),
     sealOptions: (runId) => call(obj<SealOptions>(["challenge"]), "GET", `/runs/${enc(runId)}/seal/options`),
     seal: (runId, body) => call(zp(RunSchema), "POST", `/runs/${enc(runId)}/seal`, body),
+    sealSetPassword: (body) => call(obj<{ ok: boolean }>(["ok"]), "POST", "/seal/password", body),
+    sealWithPassword: (runId, body) => call(zp(RunSchema), "POST", `/runs/${enc(runId)}/seal/password`, body),
     radar: (details) => call(obj<RadarResult>(["items", "unclaimedInr"]), "POST", "/radar", { details }),
     listCascades: () => call(zp(CascadeSchema.array()), "GET", "/cascades"),
     matchCascade: (text) => call(obj<{ cascade?: Cascade; confidence: number }>(["confidence"]), "POST", "/cascades/match", { text }),

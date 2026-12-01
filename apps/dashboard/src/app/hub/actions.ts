@@ -36,7 +36,7 @@ export async function devLogin(_prev: ActionResult | null, form: FormData): Prom
 
 export async function logout(): Promise<void> {
   await hub.logout().catch(() => undefined);
-  (await cookies()).delete(HUB_COOKIE);
+  (await cookies()).set(HUB_COOKIE, "", { ...HUB_COOKIE_OPTS, maxAge: 0 });
   redirect("/hub");
 }
 
@@ -177,4 +177,14 @@ export async function publish(_prev: ActionResult | null, form: FormData): Promi
   }
   revalidatePath("/hub");
   redirect(`/hub/tools/${id}`);
+}
+
+/** "Add to my website" (§22): the site owner makes an official copy of a community tool. */
+export async function adopt(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const id = text(form, "id");
+  const siteId = text(form, "siteId");
+  return run([...toolPaths(id), "/sites", `/sites/${siteId}`, "/tools", "/hub/sites"], async () => {
+    const { tool } = await hub.adopt(id, siteId);
+    return `Added "${tool.title}" to your website as an official tool (v${tool.version}, approved)`;
+  });
 }

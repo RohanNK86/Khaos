@@ -1,46 +1,74 @@
-# Single-box deployment (EC2 or similar). Run from the repo root:
-#   docker compose -f infra/docker-compose.prod.yml --env-file .env up -d --build
+# Single-box deployment (EC2). From the repo root:  ./infra/deploy.sh up
+# Every public URL is derived from DOMAIN here, so .env needs only DOMAIN + secrets (see .env.aws.example).
+# Your laptop is unaffected: `pnpm demo` keeps using localhost from .env.
+
+x-public: &public
+  HEADLESS: "1"
+  DATABASE_URL: postgres://mcpify:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/mcpify
+  LAB_TOKEN: ${LAB_TOKEN:?set LAB_TOKEN in .env (not changeme)}
+  PUBLIC_API_URL: https://api.${DOMAIN:?set DOMAIN in .env}
+  PUBLIC_MCP_URL: https://mcp.${DOMAIN}/mcp
+  MCP_LIVE_URL: https://mcp.${DOMAIN}
+  # GitHub sign-in returns to the Hub's own site; the session cookie is shared with app.${DOMAIN} (HUB_COOKIE_DOMAIN)
+  HUB_WEB_URL: https://hub.${DOMAIN}
+  DASHBOARD_URL: https://app.${DOMAIN}
+  SEAL_RP_ID: app.${DOMAIN}
+  SEAL_ORIGIN: https://app.${DOMAIN}
+  PORTAL_SCHOLARSHIP_URL: https://scholarship.${DOMAIN}
+  PORTAL_FEES_URL: https://fees.${DOMAIN}
+  PORTAL_BUSPASS_URL: https://buspass.${DOMAIN}
+  PORTAL_URL: https://scholarship.${DOMAIN}
+  # A public box: no "sign in by name" (anyone could claim a maintainer's name). Use GitHub sign-in (infra/README.md).
+  HUB_DEV_LOGIN: ${HUB_DEV_LOGIN:-0}
+  # Safety cap on Claude calls per day (agent chat, site help, explainer scripts); past it the non-AI fallbacks answer.
+  LLM_DAILY_CALL_LIMIT: ${LLM_DAILY_CALL_LIMIT:-300}
+  WATCHDOG_INTERVAL_MS: ${WATCHDOG_INTERVAL_MS:-300000}
+
 x-app: &app
   build: { context: .., dockerfile: infra/Dockerfile }
+  image: mcpify:latest
   env_file: ../.env
   restart: unless-stopped
-  environment:
-    DATABASE_URL: postgres://mcpify:${POSTGRES_PASSWORD:-mcpify}@postgres:5432/mcpify
-    API_URL: https://api.${DOMAIN}
-    HEADLESS: "1"
 
 services:
   postgres:
     image: postgres:16
     restart: unless-stopped
-    environment: { POSTGRES_USER: mcpify, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-mcpify}", POSTGRES_DB: mcpify }
+    environment: { POSTGRES_USER: mcpify, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}", POSTGRES_DB: mcpify }
     volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U mcpify"], interval: 5s, retries: 20 }
   api:
     <<: *app
     command: pnpm --filter @mcpify/api start
-    depends_on: [postgres]
+    environment: { <<: *public, API_URL: "https://api.${DOMAIN}" }
+    depends_on: { postgres: { condition: service_healthy } }
     volumes: [appdata:/app/.data]
   mcp:
     <<: *app
     command: pnpm --filter @mcpify/mcp-server start
-    environment: { API_URL: "http://api:4000", MCP_HOST: "0.0.0.0", MCP_ALLOWED_HOSTS: "mcp.${DOMAIN}" }
+    environment: { <<: *public, API_URL: "http://api:4000", MCP_HOST: "0.0.0.0", MCP_ALLOWED_HOSTS: "mcp.${DOMAIN}" }
     depends_on: [api]
   portals:
     <<: *app
     command: pnpm --filter @mcpify/portals start
+    environment: { <<: *public, API_URL: "https://api.${DOMAIN}" }
   dashboard:
     <<: *app
     command: pnpm --filter @mcpify/dashboard start
-    environment: { API_URL: "http://api:4000" }
+    environment: { <<: *public, API_URL: "http://api:4000", HUB_HOST: "hub.${DOMAIN}", HUB_COOKIE_DOMAIN: "${DOMAIN}" }
+    depends_on: [api]
   voice:
+    # Optional (ElevenLabs keys needed): ./infra/deploy.sh up --profile voice
     <<: *app
+    profiles: [voice]
     command: pnpm --filter @mcpify/voice start
+    environment: { <<: *public, API_URL: "http://api:4000" }
   caddy:
     image: caddy:2
     restart: unless-stopped
     ports: ["80:80", "443:443"]
     environment: { DOMAIN: "${DOMAIN}" }
     volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddydata:/data]
-    depends_on: [api, mcp, portals, dashboard, voice]
+    depends_on: [api, mcp, portals, dashboard]
 
 volumes: { pgdata: {}, appdata: {}, caddydata: {} }

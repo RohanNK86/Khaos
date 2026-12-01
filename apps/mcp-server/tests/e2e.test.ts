@@ -74,7 +74,12 @@ test("apply via MCP: confirm → OTP → CAPTCHA → confirm → succeeded with 
   expect(r).toMatchObject({ status: "awaiting_user_input", need: { param: "otp" } });
   const otp = await latestOtp();
   r = await call("mcpify_continue", { run_id: r.run_id, value: otp });
-  expect(r).toMatchObject({ status: "awaiting_user_input", need: { param: "captcha" } });
+  expect(r).toMatchObject({ status: "awaiting_user_input", need: { param: "captcha", image: true } });
+  // people who cannot see the browser (WhatsApp, voice) get a picture of the CAPTCHA
+  expect(r.image_url).toBe(`http://localhost:3000/api/runs/${r.run_id}/need-image`);
+  const pic = await fetch(`${apiBase}/runs/${r.run_id}/need/image`);
+  expect(pic.headers.get("content-type")).toBe("image/png");
+  expect(Buffer.from(await pic.arrayBuffer()).subarray(1, 4).toString()).toBe("PNG");
 
   // the "human" reads the CAPTCHA: in tests we read it through the lab hook
   const runs = (await (await fetch(`http://localhost:${port(mcpHttp)}/api/runs`)).json()) as unknown[];
@@ -83,6 +88,7 @@ test("apply via MCP: confirm → OTP → CAPTCHA → confirm → succeeded with 
   expect(state.applications).toHaveLength(0);
   const captcha = await captchaOfLatestSession();
   r = await call("mcpify_continue", { run_id: r.run_id, value: captcha });
+  expect((await fetch(`${apiBase}/runs/${r.run_id}/need/image`)).status).toBe(404); // gone once answered (memory only)
   expect(r.status).toBe("awaiting_confirmation");
   r = await call("mcpify_continue", { run_id: r.run_id, approve: true });
   expect(r.status).toBe("succeeded");

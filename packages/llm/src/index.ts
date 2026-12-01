@@ -49,6 +49,26 @@ export function defaultEffort(): "low" | "medium" | "high" {
   return e === "medium" || e === "high" ? e : "low";
 }
 
+/**
+ * Daily safety cap on model calls for public deployments (LLM_DAILY_CALL_LIMIT, unset or 0 = no cap).
+ * Past the cap every call fails as "unavailable", so callers use their non-LLM fallback.
+ */
+let day = "";
+let callsToday = 0;
+
+export function llmBudgetLeft(now = new Date()): number {
+  const limit = Number(process.env.LLM_DAILY_CALL_LIMIT || 0);
+  if (!limit) return Infinity;
+  const today = now.toISOString().slice(0, 10);
+  if (today !== day) { day = today; callsToday = 0; }
+  return Math.max(0, limit - callsToday);
+}
+
+function spendBudget(): void {
+  if (llmBudgetLeft() <= 0) throw new LlmError("today's AI call limit is reached (LLM_DAILY_CALL_LIMIT)", "unavailable");
+  callsToday++;
+}
+
 export class LlmError extends Error {
   constructor(message: string, readonly reason: "unavailable" | "refusal" | "max_tokens" | "schema" | "api") {
     super(message);
@@ -67,6 +87,7 @@ export async function parseJson<S extends z.ZodType>(
   opts: { maxTokens?: number; effort?: "low" | "medium" | "high" } = {},
 ): Promise<z.infer<S>> {
   if (!llmAvailable()) throw new LlmError("no LLM credentials configured", "unavailable");
+  spendBudget();
   const client = getClaude();
   let lastError = "";
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -94,6 +115,7 @@ export async function parseJson<S extends z.ZodType>(
 /** Plain Messages call (used by the agent proxy). Caps max_tokens. */
 export async function createMessage(params: Omit<Anthropic.MessageCreateParamsNonStreaming, "model">): Promise<Anthropic.Message> {
   if (!llmAvailable()) throw new LlmError("no LLM credentials configured", "unavailable");
+  spendBudget();
   const msg = await getClaude().messages.create({ ...params, model: MODEL(), max_tokens: Math.min(params.max_tokens ?? 4000, 8000) });
   logUsage("createMessage", msg.usage);
   return msg;

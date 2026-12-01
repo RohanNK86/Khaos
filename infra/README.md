@@ -1,31 +1,57 @@
-# Deployment (C18): prepared, NOT run
+# Deploying MCPify on AWS (one EC2 box)
 
-Nothing here has been deployed. It needs your AWS account, a `.xyz` domain with DNS access, and your go-ahead (it costs money).
+Everything runs on one EC2 instance with Docker Compose: Postgres, API, MCP server, the 3 demo portals, the dashboard
+and Caddy (automatic HTTPS). **Laptops are not affected**: if the deployment fails, run `pnpm demo` locally as before.
 
-## Option A: one EC2 box with Docker Compose (recommended for the hackathon)
-1. Launch an EC2 instance: Ubuntu 24.04, `t3.large` (Chromium needs RAM), 30 GB disk; security group open on 22, 80, 443.
-2. DNS: A-records for `api`, `mcp`, `app`, `voice`, `scholarship`, `fees`, `buspass` (or a wildcard `*`) → the instance's public IP.
-3. On the box:
+What the deploy does differently from a laptop (all in `infra/docker-compose.prod.yml`, nothing to edit):
+- every public URL comes from `DOMAIN` (`api.`, `mcp.`, `app.`, `hub.`, `scholarship.`, `fees.`, `buspass.`);
+- the MCPify Hub is its own site at `https://hub.<DOMAIN>` (`HUB_HOST`): `/` shows the Hub with its own header, owner
+  pages redirect to `https://app.<DOMAIN>`; the Hub sign-in cookie is shared by both (`HUB_COOKIE_DOMAIN`);
+- the seeded tools point at `https://scholarship.<DOMAIN>` etc. instead of `localhost:5101-5103` (`PORTAL_*_URL`);
+- the Human Seal uses `app.<DOMAIN>` (passkeys need HTTPS; register again there on each laptop);
+- Hub sign-in by name is off (`HUB_DEV_LOGIN=0`): use GitHub sign-in (step 8);
+- Claude calls are capped per day (`LLM_DAILY_CALL_LIMIT`, default 300); past it the non-AI fallbacks answer;
+- the watchdog checks every 5 minutes; voice is optional (`--profile voice`).
+
+## Steps
+1. **Domain.** Buy one (e.g. `.xyz`), or use the free `<ip-with-dashes>.sslip.io` (no DNS needed; set it after step 3).
+2. **Server.** AWS Console → region **Mumbai (ap-south-1)** → EC2 → Launch instance: Ubuntu 24.04, **t3.large**,
+   new key pair `mcpify.pem`, security group: SSH from *My IP*, HTTP + HTTPS from anywhere, **30 GB gp3**.
+3. **Fixed IP.** EC2 → Elastic IPs → Allocate → Associate with the instance.
+4. **DNS** (skip for sslip.io): A record `*` (or `api`, `mcp`, `app`, `hub`, `scholarship`, `fees`, `buspass`) → the Elastic IP.
+5. **Install.**
    ```bash
+   chmod 400 mcpify.pem && ssh -i mcpify.pem ubuntu@<IP>
    sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2 git
-   git clone https://github.com/RohanNK86/Khaos.git && cd Khaos
-   cp .env.example .env   # set DOMAIN=yourdomain.xyz, POSTGRES_PASSWORD, LAB_TOKEN, LLM keys
-   sudo docker compose -f infra/docker-compose.prod.yml --env-file .env up -d --build
+   git clone https://github.com/RohanNK86/Khaos.git && cd Khaos     # private repo: https://<read-only token>@github.com/...
    ```
-4. Check: `https://api.<domain>/health`, `https://mcp.<domain>/mcp` (MCP Inspector), `https://app.<domain>`.
-5. Put `PUBLIC_MCP_URL=https://mcp.<domain>/mcp` into `.env` and into the ElevenLabs agent (apps/voice/README.md).
-6. **MCPify Hub sign-in:** create a GitHub OAuth app (github.com → Settings → Developer settings → OAuth Apps → New): homepage `https://app.<domain>`, callback `https://api.<domain>/hub/auth/github/callback`. Put `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `HUB_MAINTAINERS=<your logins>`, `PUBLIC_API_URL=https://api.<domain>`, `HUB_WEB_URL=https://app.<domain>` into `.env`. With GitHub configured, local sign-in by name is switched off.
+6. **Configure.** `cp .env.aws.example .env && nano .env`: `DOMAIN`, `POSTGRES_PASSWORD` and `LAB_TOKEN`
+   (`openssl rand -hex 16`), optionally `ANTHROPIC_API_KEY`. Never commit this file.
+7. **Start.** `./infra/deploy.sh up` (first build 10-15 min), then `./infra/deploy.sh status`: every URL should say 200.
+8. **Hub sign-in.** github.com → Settings → Developer settings → OAuth Apps → New: homepage `https://hub.<DOMAIN>`,
+   callback `https://api.<DOMAIN>/hub/auth/github/callback`. Put `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
+   `HUB_MAINTAINERS=<your logins>` into `.env`, then `./infra/deploy.sh up` again.
+9. **Use it.**
+   - Dashboard `https://app.<DOMAIN>` (Human Seal: `/seal/setup` once per laptop), live view `https://mcp.<DOMAIN>/`.
+   - Hub `https://hub.<DOMAIN>` (community tools; "For website owners →" links back to the dashboard).
+     Every website's tools: `https://app.<DOMAIN>/sites` (owners) and `https://hub.<DOMAIN>/hub/sites` (everyone).
+   - Claude: `claude mcp add --transport http mcpify https://mcp.<DOMAIN>/mcp`
+   - Extension for the deployed portals (on a laptop):
+     `MCPIFY_DEMO_ORIGINS=https://scholarship.<DOMAIN>,https://fees.<DOMAIN>,https://buspass.<DOMAIN> MCPIFY_API_BASE=https://api.<DOMAIN> pnpm --filter @mcpify/extension build`
+     then Load unpacked `apps/extension/dist`. (A normal build stays on localhost.)
 
-Notes:
-- Portals 2/3 and the dashboard must use public URLs: set `API_URL=https://api.<domain>` (portals embed `mcpify.js` from it).
-- Change `LAB_TOKEN` from `changeme` in production; the Layout Lab hooks are protected by it.
-- Runs are headless in production (`HEADLESS=1`); the live view at `https://mcp.<domain>/` still shows every step.
+## Day to day (on the server)
+`./infra/deploy.sh status | logs | reset | update | down`: `reset` puts the demo tools back to v1 before a rehearsal;
+`update` pulls the latest `main` and rebuilds.
 
-## Option B: quick public URL from your laptop (no AWS)
-`pnpm tunnel` (cloudflared is a project-only dev dependency) → use the printed `https://….trycloudflare.com/mcp` as `PUBLIC_MCP_URL`. The tunnel rewrites the Host header to `localhost:4100` so the MCP server's DNS-rebinding protection accepts it. Anyone with the URL can call your MCP server while it is open: don't share it publicly and stop it (Ctrl+C) when done.
+## Cost
+t3.large in Mumbai ≈ $0.09/hour (≈ $2.15/day), disk ≈ $2.5/month, public IP ≈ $3.6/month. **Stop** the instance
+between sessions (EC2 → Instance state → Stop), **terminate** it after the hackathon.
 
-## AWS services used later
-- **Bedrock**: Claude Haiku 5.5 (`LLM_PROVIDER=bedrock`, `AWS_REGION`, model access enabled in the console).
-- **KMS**: asymmetric signing key for receipts (`SIGNER=kms`, `KMS_KEY_ID`), about $1/month.
-- **S3**: blob storage (`S3_BUCKET`) instead of the local `.data/blobs`.
-- **Amplify** (optional): host the dashboard instead of the box.
+## Fallback: localhost
+Nothing in the laptop setup changed: `docker compose up -d`, `pnpm demo`, `pnpm --filter @mcpify/dashboard dev`.
+For a quick public MCP URL without AWS: `pnpm tunnel` (prints a temporary `https://….trycloudflare.com/mcp`).
+
+## Later (optional)
+Bedrock instead of the Claude API (`LLM_PROVIDER=bedrock`, `AWS_REGION`, an instance role), KMS for receipt signing
+(`SIGNER=kms`, `KMS_KEY_ID`), S3 for blobs (`S3_BUCKET`).

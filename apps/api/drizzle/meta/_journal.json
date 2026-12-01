@@ -29,6 +29,13 @@
       "when": 1796099349688,
       "tag": "0003_seal",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796110960392,
+      "tag": "0004_seal_password",
+      "breakpoints": true
     }
   ]
 }

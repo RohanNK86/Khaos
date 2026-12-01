@@ -13,7 +13,7 @@ const FIXED: McpTool[] = [
   {
     name: "mcpify_continue",
     description: "Answer a paused MCPify run. For awaiting_confirmation pass approve=true only after the user clearly agreed (approve=false cancels). " +
-      "If the step is sealed (need.seal = \"human\"), approve=true CANNOT submit it: only the person's own passkey on the seal page can (the result gives seal_url). " +
+      "If the step is sealed (need.seal = \"human\"), approve=true CANNOT submit it: only the person themselves can, with their passkey or seal password on the seal page (the result gives seal_url). Never ask the user for their seal password. " +
       "For awaiting_user_input pass the value the user gave you (e.g. the OTP).",
     inputSchema: { type: "object", properties: { run_id: { type: "string" }, approve: { type: "boolean" }, value: { type: "string" } }, required: ["run_id"] },
   },
@@ -207,6 +207,9 @@ function withDryRun(tool: Tool) {
 /** The dashboard page where the person seals a run (§21). */
 export const sealUrlOf = (runId: string) => `${(process.env.DASHBOARD_URL || "http://localhost:3000").replace(/\/+$/, "")}/seal/${encodeURIComponent(runId)}`;
 
+/** Public link to the CAPTCHA picture of a waiting run (served by the dashboard, which proxies the API). */
+export const needImageUrlOf = (runId: string) => `${(process.env.DASHBOARD_URL || "http://localhost:3000").replace(/\/+$/, "")}/api/runs/${encodeURIComponent(runId)}/need-image`;
+
 const reply = (r: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(r, null, 2) }] });
 
 /** Turn a run into the ToolCallResult the agent sees (01-CONTRACTS §12). */
@@ -219,15 +222,19 @@ export function result(run: Run & { sealUrl?: string }, tool?: Tool): ToolCallRe
         const seal_url = run.sealUrl ?? sealUrlOf(run.id);
         return { ...base, need: run.need, seal_url, message:
           `Ready to: ${intent(run.need.stepId)}. Read these details to the user. Submitting needs the person's own approval. ` +
-          `Ask them to open ${seal_url} and approve with their fingerprint or face (check that the seal code there starts with ${run.need.digest?.slice(0, 8) ?? "the same characters"}). ` +
+          `Ask them to open ${seal_url} and approve with their fingerprint or face, or their seal password, on that page (check that the seal code there starts with ${run.need.digest?.slice(0, 8) ?? "the same characters"}). ` +
           `Then call mcpify_get_run. You cannot approve this step yourself; approve=false still cancels.` };
       }
       return { ...base, need: run.need, message:
         `Ready to: ${intent(run.need?.stepId)}. Read these details to the user and ask "Shall I go ahead?". ` +
         `Only if they clearly say yes, call mcpify_continue with approve=true; otherwise call it with approve=false.` };
-    case "awaiting_user_input":
-      return { ...base, need: run.need, message:
-        `${run.need?.kind === "user_input" ? run.need.prompt : ""} Ask the user for it and call mcpify_continue with value=<what they said>. Never guess it.` };
+    case "awaiting_user_input": {
+      const image_url = run.need?.kind === "user_input" && run.need.image ? needImageUrlOf(run.id) : undefined;
+      return { ...base, need: run.need, ...(image_url ? { image_url } : {}), message:
+        `${run.need?.kind === "user_input" ? run.need.prompt : ""} ` +
+        (image_url ? `Show the user the picture at image_url (it is the CAPTCHA on the page) and ask them to type the characters. ` : "") +
+        `Ask the user for it and call mcpify_continue with value=<what they said>. Never guess it.` };
+    }
     case "succeeded":
       return { ...base, outputs: run.outputs, receipt_id: run.receiptId, message:
         `Done. ${Object.entries(run.outputs).map(([k, v]) => `${k}: ${v}`).join(", ")}.` + (run.receiptId ? ` A signed receipt was issued (receipt_id ${run.receiptId}).` : "") };

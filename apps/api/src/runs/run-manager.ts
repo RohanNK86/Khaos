@@ -34,7 +34,13 @@ interface Live {
   exec?: { driver: Driver; hooks: RunHooks; opts: RunOptions };
   /** The passkey that sealed the latest commit step (goes on the receipt). */
   sealCredentialId?: string;
+  /** PNG of the CAPTCHA the run is waiting for (memory only, dropped once answered). */
+  needImage?: Buffer;
 }
+
+/** People who are not looking at the browser (WhatsApp, voice, chat) need to see the CAPTCHA. */
+const isCaptchaNeed = (need: Need) => need.kind === "user_input" && /captcha/i.test(`${need.param} ${need.prompt}`);
+const CAPTCHA_SELECTOR = '[id*="captcha" i]:not(input), [class*="captcha" i]:not(input):not(form), img[alt*="captcha" i], img[src*="captcha" i]';
 
 export interface RunManagerDeps {
   store: Store;
@@ -136,6 +142,7 @@ export class RunManager {
     if (need?.kind === "user_input" && answer.value && answer.value.length >= 3) live.secrets.add(answer.value);
     const resolve = live.pending;
     live.pending = undefined;
+    live.needImage = undefined;
     live.run = { ...live.run, status: "running", need: undefined };
     live.lastActivity = Date.now();
     this.changed(live);
@@ -272,7 +279,28 @@ export class RunManager {
     setTimeout(() => void live.ctx?.close().catch(() => undefined), delay).unref();
   }
 
-  private pause(live: Live, need: Need): Promise<NeedAnswer> {
+  /** A picture of the CAPTCHA element (or the visible page when no element looks like one). Never stored. */
+  private async captchaImage(live: Live): Promise<Buffer | undefined> {
+    const page = live.ctx?.pages().at(-1);
+    if (!page) return undefined;
+    try {
+      const el = page.locator(CAPTCHA_SELECTOR).filter({ visible: true }).first();
+      if (await el.count()) return await el.screenshot({ timeout: 3000 });
+      return await page.screenshot({ timeout: 3000 });
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** The CAPTCHA picture of a run that is waiting for it (undefined otherwise). */
+  needImage(runId: string): Buffer | undefined {
+    const live = this.runs.get(runId);
+    return live?.pending && live.run.need?.kind === "user_input" ? live.needImage : undefined;
+  }
+
+  private async pause(live: Live, need: Need): Promise<NeedAnswer> {
+    live.needImage = isCaptchaNeed(need) ? await this.captchaImage(live) : undefined;
+    if (live.needImage && need.kind === "user_input") need = { ...need, image: true };
     return new Promise((resolve) => {
       live.pending = resolve;
       live.run = { ...live.run, status: need.kind === "confirmation" ? "awaiting_confirmation" : "awaiting_user_input", need };

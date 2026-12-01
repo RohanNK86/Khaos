@@ -5,6 +5,8 @@
  */
 const nextConfig = {
   transpilePackages: ["@mcpify/contracts", "@mcpify/autopilot"],
+  // `pnpm whatsapp` opens the dev dashboard through a Cloudflare quick tunnel (seal page on the phone)
+  allowedDevOrigins: ["*.trycloudflare.com"],
   webpack(config) {
     config.resolve.extensionAlias = { ".js": [".ts", ".tsx", ".js"], ".mjs": [".mts", ".mjs"] };
     return config;

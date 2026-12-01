@@ -44,7 +44,10 @@ Runs open a visible Chromium window that highlights every action (set `HEADLESS=
    - **Trust:** as maintainer press **Verify** → full runs allowed. **Leaderboard** shows the credits; **Requests** lets anyone ask for a site and pays whoever builds it.
    - **Fixes:** when a site changes, anyone re-records, compiles and proposes the draft as a **fix**; the author accepts → the tool's next version, fixer earns credits.
    - Say it: *"Governments verify; the community scales it. Unverified tools can never send anything."*
+   - **Its own site:** open `http://localhost:3000/hub?standalone=1` (deployed: `https://hub.<DOMAIN>`): Hub-only header, no owner menu, **For website owners →** goes back to the dashboard (`?standalone=0` turns the local view off). **Websites** tab = every site with its official + community tools.
+   - **Owner adopts it:** dashboard → **Sites** → *Open catalog →* on the scholarship site (`/sites/site-scholarship`) → *From the Hub* → **Add to my website** on asha's tool (signed in to the Hub as a maintainer) → it is now an official approved tool (new id) in the MCP endpoint, `/sites/manifest` and mcpify.js; the Hub page shows **Adopted by the site owner ✓** and asha gets +75 credits.
 8d. **Hub Q&A + AI explainer video (40 s)**: Hub → **Q&A**. Ask a question or a *tutorial request*, answer it from another account, vote ★ / 🙋 *I need this too*. At 3 votes the top question shows **🎬 Up next for an AI explainer video** → as maintainer **Generate** → about a minute later the thread has a recorded video (captions, optional read-aloud) made from the answers and the tool's steps. Make one before the demo, since recording takes as long as the video.
+8e. **WhatsApp (60 s, optional)**: `pnpm whatsapp` + the n8n workflow → message the bot from a phone; it asks for details, sends the seal link and the CAPTCHA picture, and replies with the Application ID. Full setup and script: `docs/WHATSAPP.md`.
 9. **Numbers (20 s)**: `bench/results/summary.md`: 100/100 runs, 0 model calls per run, layout-change table. Say only what it measured.
 
 ## If something breaks

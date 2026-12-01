@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { AnswerBodySchema, PublishBodySchema, QuestionBodySchema, type HubMe, type HubSession } from "@mcpify/contracts";
+import { AdoptBodySchema, AnswerBodySchema, PublishBodySchema, QuestionBodySchema, type HubMe, type HubSession } from "@mcpify/contracts";
 import type { Ctx } from "../context.js";
 import { HttpError, IdParams, parse } from "../http.js";
 import { LOGIN_RE, OneTimeCodes, authConfig, githubAuthorizeUrl, githubProfile, hubEnv, isMaintainer, mustViewer, tokenOf, viewerOf } from "../hub/auth.js";
@@ -86,6 +86,13 @@ export function hubRoutes(app: FastifyInstance, { hub, hubService: svc, qa }: Ct
   });
 
   app.post("/hub/tools/:id/verify", async (req) => svc.verify(await mustViewer(hub, req), parse(IdParams, req.params, "params").id));
+
+  /** "Add to my website" (§22): official copy of a Hub tool. Needs a Hub maintainer session (owner endpoints have no auth of their own). */
+  app.post("/hub/tools/:id/adopt", async (req) =>
+    svc.adopt(await mustViewer(hub, req), parse(IdParams, req.params, "params").id, parse(AdoptBodySchema, req.body).siteId));
+
+  /** Per-website catalog (§22): official + community tools of one site. */
+  app.get("/sites/:id/catalog", async (req) => svc.catalog(await viewerOf(hub, req), parse(IdParams, req.params, "params").id));
 
   app.post("/hub/tools/:id/star", async (req) =>
     svc.star(await mustViewer(hub, req), parse(IdParams, req.params, "params").id, parse(OnBody, req.body ?? {}).on));

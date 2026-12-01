@@ -220,6 +220,8 @@ export const NeedSchema = z.discriminatedUnion("kind", [
     param: z.string(),
     prompt: z.string(),
     sensitive: z.boolean(),
+    /** v1.7: a picture of the challenge (CAPTCHA) is available at GET /runs/:id/need/image while the run waits (memory only). */
+    image: z.boolean().optional(),
   }),
 ]);
 
@@ -305,6 +307,8 @@ export const ToolCallResultSchema = z.object({
   suggestions: z.array(z.object({ tool: z.string(), title: z.string(), reuses: z.array(z.string()), still_needed: z.array(z.string()) })).optional(),
   /** v1.6: where the person approves a sealed step with their passkey. */
   seal_url: z.string().optional(),
+  /** v1.7: picture of the CAPTCHA the run waits for (show it to a person who cannot see the browser). */
+  image_url: z.string().optional(),
 });
 
 // ── 21. Autopilot (v1.6): cascades and watchdog ─────────────────────────────

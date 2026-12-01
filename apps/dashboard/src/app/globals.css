@@ -196,6 +196,10 @@
     flex: 1;
     min-width: 0;
   }
+  /* the Hub host has a top bar instead of the sidebar */
+  .shell:has(> .hub-topbar) {
+    flex-direction: column;
+  }
   @media (max-width: 1023px) {
     .shell {
       flex-direction: column;

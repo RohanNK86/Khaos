@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T00:00:00Z",
+  "title": "Design System: MCPify",
+  "extensions": {
+    "colorMeta": {
+      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "#FFFFFF", "tonalRamp": ["oklch(15% 0 0)", "oklch(25% 0 0)", "oklch(35% 0 0)", "oklch(45% 0 0)", "oklch(55% 0 0)", "oklch(70% 0 0)", "oklch(85% 0 0)", "oklch(100% 0 0)"] },
+      "dropout-pink-ink": { "role": "primary", "displayName": "Dropout Pink Ink", "canonical": "#C2405A", "tonalRamp": ["oklch(15% 0.04 10)", "oklch(25% 0.08 10)", "oklch(35% 0.12 10)", "oklch(45% 0.15 10)", "oklch(55% 0.17 10)", "oklch(65% 0.15 10)", "oklch(80% 0.08 10)", "oklch(95% 0.02 10)"] },
+      "dropout-pink": { "role": "primary", "displayName": "Dropout Pink", "canonical": "#E5677F", "tonalRamp": ["oklch(15% 0.04 12)", "oklch(25% 0.08 12)", "oklch(35% 0.11 12)", "oklch(45% 0.14 12)", "oklch(55% 0.16 12)", "oklch(65% 0.16 12)", "oklch(80% 0.09 12)", "oklch(95% 0.02 12)"] },
+      "pink-rule": { "role": "primary", "displayName": "Pink Rule", "canonical": "#F3CDD5" },
+      "pink-hairline": { "role": "primary", "displayName": "Pink Hairline", "canonical": "#F8E3E8" },
+      "pink-wash": { "role": "primary", "displayName": "Pink Wash (needs the person)", "canonical": "#FDEEF1" },
+      "carbon": { "role": "secondary", "displayName": "Carbon", "canonical": "#141414", "tonalRamp": ["oklch(15% 0 0)", "oklch(20% 0 0)", "oklch(28% 0 0)", "oklch(38% 0 0)", "oklch(50% 0 0)", "oklch(65% 0 0)", "oklch(82% 0 0)", "oklch(95% 0 0)"] },
+      "carbon-lift": { "role": "secondary", "displayName": "Carbon Lift", "canonical": "#2B2B2B" },
+      "ballpoint-blue": { "role": "secondary", "displayName": "Ballpoint Blue", "canonical": "#1F3FAE", "tonalRamp": ["oklch(15% 0.06 265)", "oklch(25% 0.11 265)", "oklch(35% 0.16 265)", "oklch(42% 0.18 265)", "oklch(55% 0.16 265)", "oklch(65% 0.12 265)", "oklch(80% 0.06 265)", "oklch(95% 0.02 265)"] },
+      "ballpoint-wash": { "role": "secondary", "displayName": "Ballpoint Wash", "canonical": "#EEF1FC" },
+      "done-green": { "role": "tertiary", "displayName": "Done Green", "canonical": "#1E7A3C", "tonalRamp": ["oklch(15% 0.04 150)", "oklch(25% 0.07 150)", "oklch(35% 0.1 150)", "oklch(50% 0.13 150)", "oklch(60% 0.13 150)", "oklch(70% 0.11 150)", "oklch(85% 0.06 150)", "oklch(96% 0.02 150)"] },
+      "done-wash": { "role": "tertiary", "displayName": "Done Wash", "canonical": "#E8F5EC" },
+      "done-line": { "role": "tertiary", "displayName": "Done Line", "canonical": "#B9DFC5" },
+      "live-orange": { "role": "tertiary", "displayName": "Live Orange", "canonical": "#C2410C", "tonalRamp": ["oklch(15% 0.04 40)", "oklch(25% 0.08 40)", "oklch(35% 0.12 40)", "oklch(45% 0.15 40)", "oklch(55% 0.17 40)", "oklch(68% 0.14 45)", "oklch(84% 0.07 50)", "oklch(97% 0.02 55)"] },
+      "live-wash": { "role": "tertiary", "displayName": "Live Wash", "canonical": "#FFF1E8" },
+      "live-line": { "role": "tertiary", "displayName": "Live Line", "canonical": "#F5C9AE" },
+      "failed-red": { "role": "tertiary", "displayName": "Failed Red", "canonical": "#B42318", "tonalRamp": ["oklch(15% 0.04 28)", "oklch(25% 0.08 28)", "oklch(35% 0.12 28)", "oklch(45% 0.16 28)", "oklch(55% 0.17 28)", "oklch(67% 0.14 28)", "oklch(84% 0.07 28)", "oklch(96% 0.02 28)"] },
+      "failed-wash": { "role": "tertiary", "displayName": "Failed Wash", "canonical": "#FDECEA" },
+      "failed-line": { "role": "tertiary", "displayName": "Failed Line", "canonical": "#F4C3BD" },
+      "caution-wash": { "role": "tertiary", "displayName": "Caution Wash", "canonical": "#FFF6DD" },
+      "caution-line": { "role": "tertiary", "displayName": "Caution Line", "canonical": "#F1D88F" },
+      "ink-text": { "role": "neutral", "displayName": "Ink Text", "canonical": "#1D1B1E" },
+      "muted-graphite": { "role": "neutral", "displayName": "Muted Graphite", "canonical": "#5E5A63" },
+      "faint-graphite": { "role": "neutral", "displayName": "Faint Graphite", "canonical": "#8E8893" },
+      "neutral-line": { "role": "neutral", "displayName": "Neutral Line", "canonical": "#ECE3E6" },
+      "control-line": { "role": "neutral", "displayName": "Control Line", "canonical": "#D9CFD3" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The radar total count on the carbon tile; the only large number." },
+      "wordmark": { "displayName": "Wordmark", "purpose": "MCPify in the header band, led by a white bubble." },
+      "headline": { "displayName": "Headline", "purpose": "Card and run-sheet headings (h2)." },
+      "title": { "displayName": "Title", "purpose": "Section and block headings (h3); tool titles at 15px/700." },
+      "body": { "displayName": "Body", "purpose": "Default text, inputs and buttons, tabular numerals." },
+      "body-small": { "displayName": "Body Small", "purpose": "Field labels, muted text, timeline rows, tab labels." },
+      "label": { "displayName": "Label", "purpose": "Chips, badges, status and safety pills." },
+      "data-mono": { "displayName": "Data Mono", "purpose": "Site origin, request URLs, output IDs; OTP entry at 16px, 0.12em tracking." },
+      "step-number": { "displayName": "Step Number", "purpose": "Run-sheet step numbers in pink ink." }
+    },
+    "shadows": [
+      { "name": "sheet", "value": "0 1px 2px rgba(70,25,40,.06), 0 2px 6px -2px rgba(70,25,40,.08)", "purpose": "Resting cards, tool cards, the needs-you block." },
+      { "name": "lifted", "value": "0 2px 4px rgba(70,25,40,.06), 0 10px 24px -10px rgba(70,25,40,.22)", "purpose": "Hovered tool cards only." },
+      { "name": "focus-halo", "value": "0 0 0 3px rgba(31,63,174,.18)", "purpose": "Focused inputs, with a ballpoint border." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(.16,1,.3,1)", "purpose": "The only easing for state changes and entrances." },
+      { "name": "fast", "value": "120ms", "purpose": "Hover, border, checkbox tick, button press." },
+      { "name": "mid", "value": "180ms", "purpose": "Entrances (opacity + 4px rise), color shifts, FAQ open, chevron nudge." },
+      { "name": "ink-press", "value": "140ms scale(.6) to scale(1) with fading carbon ripple", "purpose": "A bubble filling when a step is verified or a safety toggle turns on. Signature." },
+      { "name": "tab-slide", "value": "200ms", "purpose": "The active tab indicator sliding between tabs." },
+      { "name": "progress-grow", "value": "260ms", "purpose": "The progress bar growing to its new value." },
+      { "name": "ring-pulse", "value": "1.6s ease-in-out infinite", "purpose": "The current step's ballpoint ring and the running status dot." },
+      { "name": "reduced-motion", "value": "animation: none; transition: none", "purpose": "Everything off under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "panel", "value": "360px-420px" },
+      { "name": "max-column", "value": "560px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one carbon action per view: Run, Confirm and send, Save with this PIN.",
+      "html": "<button class=\"ds-btn-primary\">Confirm and send</button>",
+      "css": ".ds-btn-primary{font:600 14px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#141414;color:#fff;border:1px solid #141414;border-radius:6px;padding:7px 14px;min-height:36px;cursor:pointer;transition:background-color 120ms cubic-bezier(.16,1,.3,1),transform 120ms cubic-bezier(.16,1,.3,1)}.ds-btn-primary:hover{background:#2B2B2B;border-color:#2B2B2B}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:2px solid #1F3FAE;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Paper button for everything that is not the one primary action.",
+      "html": "<button class=\"ds-btn\">Done</button>",
+      "css": ".ds-btn{font:600 14px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#fff;color:#1D1B1E;border:1px solid #D9CFD3;border-radius:6px;padding:7px 14px;min-height:36px;cursor:pointer;transition:background-color 120ms cubic-bezier(.16,1,.3,1),border-color 120ms cubic-bezier(.16,1,.3,1)}.ds-btn:hover{background:#F8F4F6;border-color:#C9BCC2}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:2px solid #1F3FAE;outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Pink-ink text action on the sheet's furniture.",
+      "html": "<button class=\"ds-btn-ghost\">Back to tools</button>",
+      "css": ".ds-btn-ghost{font:600 14px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:transparent;color:#C2405A;border:1px solid transparent;border-radius:6px;padding:7px 8px;min-height:36px;cursor:pointer;transition:background-color 120ms cubic-bezier(.16,1,.3,1)}.ds-btn-ghost:hover{background:#FDEEF1}.ds-btn-ghost:focus-visible{outline:2px solid #1F3FAE;outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "The person's answer is written in ballpoint blue; focus is a blue border and halo.",
+      "html": "<label class=\"ds-field\">Full name<input class=\"ds-input\" value=\"Asha Demo\"></label>",
+      "css": ".ds-field{display:block;font:600 13px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1D1B1E}.ds-input{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:400 14px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1F3FAE;background:#fff;border:1px solid #D9CFD3;border-radius:6px;padding:8px 10px;min-height:38px;caret-color:#1F3FAE;transition:border-color 120ms cubic-bezier(.16,1,.3,1),box-shadow 120ms cubic-bezier(.16,1,.3,1)}.ds-input:hover{border-color:#C9BCC2}.ds-input:focus{outline:none;border-color:#1F3FAE;box-shadow:0 0 0 3px rgba(31,63,174,.18)}"
+    },
+    {
+      "name": "Pill Tabs",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Four equal pill tabs on a pink-outlined track; the active one marked by a sliding pink-ink indicator.",
+      "html": "<div class=\"ds-tabs\" style=\"--i:0\"><span class=\"ds-tab-ind\"></span><button class=\"ds-tab\" aria-pressed=\"true\">Tools</button><button class=\"ds-tab\">Radar</button><button class=\"ds-tab\">Chat</button><button class=\"ds-tab\">Settings</button></div>",
+      "css": ".ds-tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:3px;border:1px solid #F3CDD5;border-radius:999px;background:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}.ds-tab-ind{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 4);background:#C2405A;border-radius:999px;transform:translateX(calc(var(--i) * 100%));transition:transform 200ms cubic-bezier(.16,1,.3,1)}.ds-tab{position:relative;z-index:1;background:transparent;border:0;border-radius:999px;padding:5px 4px;min-height:32px;font-size:13px;font-weight:600;color:#C2405A;cursor:pointer;transition:color 180ms cubic-bezier(.16,1,.3,1)}.ds-tab:hover{background:#FDEEF1}.ds-tab[aria-pressed=true],.ds-tab[aria-pressed=true]:hover{color:#fff;background:transparent}.ds-tab:focus-visible{outline:2px solid #1F3FAE;outline-offset:-3px}"
+    },
+    {
+      "name": "Furniture Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Fixed furniture on every tool card: step count, then sends or read only.",
+      "html": "<span class=\"ds-chips\"><span class=\"ds-chip\">20 steps</span><span class=\"ds-chip ds-chip-sends\">sends · asks you first</span><span class=\"ds-chip ds-chip-ro\">read only</span></span>",
+      "css": ".ds-chips{display:flex;gap:6px;flex-wrap:wrap}.ds-chip{display:inline-flex;align-items:center;font:600 11.5px/20px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-variant-numeric:tabular-nums;color:#5E5A63;background:#fff;border:1px solid #F3CDD5;border-radius:999px;padding:0 8px}.ds-chip-sends{color:#C2410C;border-color:#F5C9AE;background:#FFF1E8}.ds-chip-ro{color:#5E5A63;border-color:#ECE3E6;background:#F6F3F4}"
+    },
+    {
+      "name": "Tool Card",
+      "kind": "card",
+      "refersTo": "tool-card",
+      "description": "An answer block the person picks: title with chevron, two-line description, furniture chips.",
+      "html": "<button class=\"ds-tool\"><span class=\"ds-tool-head\"><span>Apply for State Scholarship</span><svg class=\"ds-tool-arrow\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 6l6 6-6 6\"/></svg></span><small class=\"ds-tool-desc\">Fills all three pages of the scholarship form and asks you before sending.</small><span class=\"ds-tool-meta\"><span class=\"ds-tchip\">20 steps</span><span class=\"ds-tchip ds-tchip-sends\">sends · asks you first</span></span></button>",
+      "css": ".ds-tool{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;padding:12px 14px;border:1px solid #F3CDD5;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(70,25,40,.06),0 2px 6px -2px rgba(70,25,40,.08);cursor:pointer;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;transition:border-color 120ms cubic-bezier(.16,1,.3,1),box-shadow 120ms cubic-bezier(.16,1,.3,1),transform 120ms cubic-bezier(.16,1,.3,1)}.ds-tool:hover{border-color:#E5677F;box-shadow:0 2px 4px rgba(70,25,40,.06),0 10px 24px -10px rgba(70,25,40,.22)}.ds-tool:active{transform:translateY(1px)}.ds-tool:focus-visible{outline:2px solid #1F3FAE;outline-offset:2px}.ds-tool-head{display:flex;justify-content:space-between;gap:10px;font-size:15px;font-weight:700;line-height:1.3;color:#1D1B1E}.ds-tool-arrow{width:18px;height:18px;flex:none;color:#E5677F;transition:transform 180ms cubic-bezier(.16,1,.3,1),color 180ms cubic-bezier(.16,1,.3,1)}.ds-tool:hover .ds-tool-arrow{transform:translateX(3px);color:#C2405A}.ds-tool-desc{font-size:12.5px;line-height:1.5;color:#5E5A63}.ds-tool-meta{display:flex;gap:6px}.ds-tchip{font:600 11.5px/20px system-ui,sans-serif;color:#5E5A63;border:1px solid #F3CDD5;border-radius:999px;padding:0 8px}.ds-tchip-sends{color:#C2410C;border-color:#F5C9AE;background:#FFF1E8}"
+    },
+    {
+      "name": "Bubble Run Sheet",
+      "kind": "custom",
+      "refersTo": "bubble",
+      "description": "Signature: numbered bubble rows. Filled = verified, half = dry run stopped here, blue ring = now, empty = to do, dashed = skipped.",
+      "html": "<ol class=\"ds-sheet\"><li data-s=\"passed\"><span class=\"ds-num\">01</span><span class=\"ds-dot\"></span><span>Fill the applicant's full name</span><span class=\"ds-val\">Asha Demo</span></li><li data-s=\"blocked\"><span class=\"ds-num\">02</span><span class=\"ds-dot\"></span><span>Send an OTP to the mobile number</span><span></span></li><li data-s=\"current\"><span class=\"ds-num\">03</span><span class=\"ds-dot\"></span><span>Enter the OTP</span><span></span></li><li data-s=\"pending\"><span class=\"ds-num\">04</span><span class=\"ds-dot\"></span><span>Upload the income certificate</span><span></span></li><li data-s=\"skipped\"><span class=\"ds-num\">05</span><span class=\"ds-dot\"></span><span class=\"ds-skip\">Optional remarks</span><span></span></li></ol>",
+      "css": ".ds-sheet{list-style:none;margin:0;padding:0;border:1px solid #F3CDD5;border-radius:10px;overflow:hidden;background:linear-gradient(90deg,transparent 33px,#F8E3E8 33px,#F8E3E8 34px,transparent 34px) #fff;font:13px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-variant-numeric:tabular-nums;color:#1D1B1E}.ds-sheet li{display:grid;grid-template-columns:22px 18px minmax(0,1fr) auto;gap:0 10px;align-items:start;padding:7px 10px;border-top:1px solid #F8E3E8}.ds-sheet li:first-child{border-top:0}.ds-num{font:600 11px/18px ui-monospace,'SF Mono',Menlo,Consolas,monospace;color:#C2405A;text-align:right}.ds-dot{width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:1.5px solid #E5677F;background:#fff}.ds-val{color:#1F3FAE;font-weight:500;font-size:12.5px;text-align:right;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-sheet li[data-s=passed] .ds-dot{background:#141414;border-color:#141414;animation:ds-ink 140ms cubic-bezier(.16,1,.3,1) both}.ds-sheet li[data-s=blocked] .ds-dot{border-color:#141414;background:linear-gradient(90deg,#141414 50%,#fff 50%)}.ds-sheet li[data-s=current]{background:#EEF1FC;font-weight:600}.ds-sheet li[data-s=current] .ds-dot{border:2px solid #1F3FAE}.ds-sheet li[data-s=pending]{color:#5E5A63}.ds-sheet li[data-s=skipped] .ds-dot{border-style:dashed;border-color:#8E8893}.ds-skip{text-decoration:line-through;text-decoration-color:#8E8893;color:#5E5A63}@keyframes ds-ink{0%{transform:scale(.6);box-shadow:0 0 0 0 rgba(20,20,20,.35)}100%{transform:scale(1);box-shadow:0 0 0 5px rgba(20,20,20,0)}}@media (prefers-reduced-motion:reduce){.ds-sheet *{animation:none!important}}"
+    },
+    {
+      "name": "Needs You Block",
+      "kind": "card",
+      "refersTo": "need-block",
+      "description": "The stop before anything is sent: pink wash, what will be sent in blue, one carbon button.",
+      "html": "<section class=\"ds-need\"><h3><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4l9 16H3z\"/><path d=\"M12 10v4M12 17h.01\"/></svg>Check before sending</h3><dl><dt>Full name</dt><dd>Asha Demo</dd><dt>Course</dt><dd>B.Sc</dd></dl><button class=\"ds-need-btn\">Confirm and send</button></section>",
+      "css": ".ds-need{font:14px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#FDEEF1;border:1.5px solid #E5677F;border-radius:12px;padding:14px;box-shadow:0 1px 2px rgba(70,25,40,.06),0 2px 6px -2px rgba(70,25,40,.08)}.ds-need > * + *{margin-top:12px}.ds-need h3{display:flex;align-items:center;gap:8px;margin:0;font-size:14.5px;font-weight:700;color:#C2405A}.ds-need h3 svg{width:17px;height:17px}.ds-need dl{display:grid;grid-template-columns:minmax(90px,38%) minmax(0,1fr);gap:6px 12px;font-size:13px;background:#fff;border:1px solid #F3CDD5;border-radius:6px;padding:10px 12px}.ds-need dt{font-weight:600;color:#5E5A63}.ds-need dd{margin:0;font-weight:600;color:#1F3FAE}.ds-need-btn{width:100%;font:600 14px/1.5 inherit;background:#141414;color:#fff;border:1px solid #141414;border-radius:6px;padding:7px 14px;min-height:36px;cursor:pointer}.ds-need-btn:hover{background:#2B2B2B}.ds-need-btn:focus-visible{outline:2px solid #1F3FAE;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The OMR Answer Sheet",
+    "overview": "Every form MCPify fills is drawn as an optical-mark answer sheet. The paper is white; the sheet's printed furniture (header band, rules, outlines, empty bubbles, headings, tabs) is in dropout pink, the colour a scanner is built to ignore. What the machine has verified is marked in carbon black, solid and final. What the person wrote is in ballpoint blue. A glance down the sheet answers the only questions that matter in a run: which steps are verified, which one is happening now, what is mine, and where I am needed.\n\nThe system is dense and operational: a 360–420 px side panel read for minutes at a time next to a live website. It is quiet by default (paper, pink hairlines, one soft shadow) and loud only where state is: carbon fills, the pink \"needs you\" wash, and the narrow semantic colours for done, live and failed. It rejects the grey extension panel with one blue accent, and the previous cream/ink neo-brutalist look.\n\nThe world is built for Chrome MV3 and must travel to the owner dashboard and the Hub, so everything is self-contained: system fonts, no external fonts or CDNs, icons drawn as CSS masks from inline SVG. Presentation never changes behaviour; every `data-*` hook stays.",
+    "keyCharacteristics": [
+      "White paper ground with dropout-pink printed furniture.",
+      "The bubble is the signature: empty pink ring, carbon fill when verified.",
+      "Carbon black means verified, or the one primary action.",
+      "Ballpoint blue means the person's own values and keyboard focus, nothing else.",
+      "System sans with tabular numerals everywhere; mono only for data.",
+      "Short, decisive motion that plays once and disappears under reduced motion."
+    ],
+    "rules": [
+      { "name": "The Handwriting Rule", "body": "Ballpoint Blue appears only on what the person entered and on keyboard focus. Empty selects and date inputs stay neutral; a system value is never blue.", "section": "colors" },
+      { "name": "The Carbon Mark Rule", "body": "Carbon fills mean \"verified\" or \"the one thing to press\". Never use carbon as a decorative fill or a second button style.", "section": "colors" },
+      { "name": "The Dropout Rule", "body": "Pink is furniture, plus one state: \"in progress / needs the person\" (the running status pill, the awaiting row, the needs-you wash). It never reports success, failure or risk; those belong to green, red and orange, each used for its one meaning.", "section": "colors" },
+      { "name": "The Typewriter Rule", "body": "Mono is for data only: origins, step numbers, IDs, request URLs, the OTP field. Never for headings, labels or decoration.", "section": "typography" },
+      { "name": "The Tabular Rule", "body": "Numerals are tabular everywhere (set once on the body). Do not switch to proportional figures for any count, time or ID.", "section": "typography" },
+      { "name": "The Paper Rule", "body": "Surfaces lift only from Sheet to Lifted, and only in response to hover on a pickable card. No other elevation exists.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** put every value the person typed or chose in Ballpoint Blue (#1F3FAE), and nothing else except links, caret and focus.",
+      "**Do** mark verification with a carbon (#141414) bubble that ink-presses in over 140 ms, once, when the step becomes verified.",
+      "**Do** keep each signal colour to its single meaning: green done/safe, orange live/sends, red failed, amber near/conflict.",
+      "**Do** give every tool card its fixed furniture chips: step count, then sends or read only.",
+      "**Do** keep motion at 120–180 ms on `cubic-bezier(.16,1,.3,1)` for state changes (tab slide 200 ms, progress fill 260 ms), play entrances once per element, and remove all animation and transition under `prefers-reduced-motion`.",
+      "**Do** draw icons as inline-SVG line icons painted through `mask` on `currentColor`.",
+      "**Do** use mono only for origins, step numbers, IDs, request URLs and the OTP field."
+    ],
+    "donts": [
+      "**Don't** load external fonts, CDNs or remote images; the extension runs under MV3's content security policy.",
+      "**Don't** use emoji or glyph characters as icons.",
+      "**Don't** use pink to report success, failure or risk; beyond furniture it only means \"in progress / needs the person\".",
+      "**Don't** add a second carbon button to a view, or use carbon as decoration.",
+      "**Don't** colour system-supplied values blue, and don't leave the person's own values neutral.",
+      "**Don't** use hard offset shadows or heavy black borders; the cream/ink neo-brutalist look is retired.",
+      "**Don't** remove or rename any `data-testid` / `data-*` hook or test-matched text when restyling."
+    ]
+  }
+}

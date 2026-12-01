@@ -28,7 +28,8 @@ Everything here runs with **zero model calls** (Radar, cascades, seal, arena and
 
 | Problem | Do this |
 |---|---|
-| No Touch ID / Windows Hello on this laptop | Set `HUMAN_SEAL_FALLBACK=code` and restart the API. The seal page shows a 6-digit code labelled *Fallback, not a passkey*; type it back. Say so out loud. |
+| No fingerprint reader (simplest) | On `/seal/setup` fill in *2. Password* (8+ characters, twice) and click **Set password**; the seal page then shows *Approve with password*. |
+| No Touch ID / Windows Hello on this laptop | Or set `HUMAN_SEAL_FALLBACK=code` and restart the API. The seal page shows a 6-digit code labelled *Fallback, not a passkey*; type it back. Say so out loud. |
 | Passkey prompt does not appear | The dashboard must be opened as `http://localhost:3000` (not 127.0.0.1): the passkey is bound to `localhost`. Re-run `/seal/setup` if the database was reset. |
 | Wi-Fi down | Nothing needs the internet: portals, API, dashboard and seal are all on localhost. Only Claude needs a connection; drive step 4 with `curl -X POST localhost:4000/runs/<id>/continue -d '{"approve":true}' -H 'content-type: application/json'` and show the refusal. |
 | LLM keys missing | Nothing in this script calls a model. |

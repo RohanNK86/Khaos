@@ -34,9 +34,16 @@ async function waitForMcp() {
 }
 
 function openTunnel(): Promise<{ url: string; stop(): void }> {
-  const bin = resolve(ROOT, "node_modules/.bin/cloudflared");
-  const proc = spawn(bin, ["tunnel", "--url", "http://localhost:4100", "--http-host-header", "localhost:4100"], { stdio: ["ignore", "pipe", "pipe"] });
   return new Promise((res, rej) => {
+    // pnpm installs a .cmd shim on Windows. A Unix-style shim cannot be
+    // executed there, and an unhandled spawn error used to crash `voice:up`.
+    const args = ["tunnel", "--url", "http://localhost:4100", "--http-host-header", "localhost:4100"];
+    const bin = resolve(ROOT, "node_modules/.bin", process.platform === "win32" ? "cloudflared.cmd" : "cloudflared");
+    // cmd.exe is required for a Windows .cmd shim. Invoke it explicitly rather
+    // than `shell: true`, which triggers Node's unsafe-argument warning.
+    const proc = process.platform === "win32"
+      ? spawn(process.env.ComSpec ?? "cmd.exe", ["/d", "/s", "/c", `"${bin}" ${args.join(" ")}`], { stdio: ["ignore", "pipe", "pipe"] })
+      : spawn(bin, args, { stdio: ["ignore", "pipe", "pipe"] });
     const timer = setTimeout(() => rej(new Error("cloudflared did not print a URL within 30 s")), 30_000);
     const onData = (b: Buffer) => {
       const m = b.toString().match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
@@ -47,6 +54,10 @@ function openTunnel(): Promise<{ url: string; stop(): void }> {
     };
     proc.stdout.on("data", onData);
     proc.stderr.on("data", onData);
+    proc.on("error", (error) => {
+      clearTimeout(timer);
+      rej(new Error(`could not start cloudflared: ${error.message}`));
+    });
     proc.on("exit", (code) => rej(new Error(`cloudflared exited (${code})`)));
   });
 }

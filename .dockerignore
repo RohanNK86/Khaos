@@ -1,0 +1,13 @@
+# Never bake secrets, local data or host builds into the image
+.env
+.env.*
+!.env.example
+!.env.aws.example
+**/node_modules
+**/.next
+**/dist
+.data
+**/.data
+bench/results/raw
+.git
+*.pem

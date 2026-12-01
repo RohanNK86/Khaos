@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
+  ["/autopilot", "Autopilot"],
   ["/sites", "Sites"],
   ["/tools", "Tools"],
   ["/record", "Record"],
@@ -11,10 +12,13 @@ const LINKS = [
   ["/receipts", "Receipts"],
   ["/audit", "Audit"],
   ["/hub", "Hub"],
+  ["/weather", "Weather"],
+  ["/arena", "Arena"],
+  ["/seal/setup", "Seal"],
 ] as const;
 
 export function Nav() {
-  const path = usePathname();
+  const path = usePathname() ?? "";
   return (
     <nav className="flex flex-wrap gap-2">
       {LINKS.map(([href, label]) => {

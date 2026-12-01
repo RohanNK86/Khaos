@@ -4,7 +4,7 @@
  * @type {import('next').NextConfig}
  */
 const nextConfig = {
-  transpilePackages: ["@mcpify/contracts"],
+  transpilePackages: ["@mcpify/contracts", "@mcpify/autopilot"],
   webpack(config) {
     config.resolve.extensionAlias = { ".js": [".ts", ".tsx", ".js"], ".mjs": [".mts", ".mjs"] };
     return config;

@@ -14,6 +14,7 @@ import {
   type Tool,
 } from "@mcpify/contracts";
 import { ApiError, type ApiClient } from "../lib/api";
+import { createMockAutopilot, withDigest } from "./autopilot";
 import auditJson from "./audit.json";
 import receiptsJson from "./receipts.json";
 import recordingsJson from "./recordings.json";
@@ -57,7 +58,7 @@ export function createMockClient(data = loadMockData()): ApiClient {
     return updated;
   }
 
-  return {
+  const base: Omit<ApiClient, keyof ReturnType<typeof createMockAutopilot>> = {
     health: async () => true,
     listSites: async () => data.sites,
     listTools: async (q = {}) =>
@@ -113,4 +114,5 @@ export function createMockClient(data = loadMockData()): ApiClient {
     },
     rejectRepair: async (id) => Object.assign(repair(id), { status: "rejected" as const }),
   };
+  return { ...base, ...createMockAutopilot(data, base.continueRun), getRun: async (id) => withDigest(run(id)) };
 }

@@ -24,7 +24,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         />
       </head>
       <body className="min-h-screen">
-        <header className="flex flex-wrap items-center gap-4 border-b-[3px] border-ink bg-cream px-8 py-4">
+        <header className="site-header flex flex-wrap items-center gap-4 border-b-[3px] border-ink bg-cream px-8 py-4">
           <Link href="/" className="font-display text-3xl no-underline">
             MCP<span className="text-accent">ify</span>
           </Link>

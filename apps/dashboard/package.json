@@ -18,6 +18,7 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@mcpify/autopilot": "workspace:^",
     "@mcpify/contracts": "workspace:^",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/react": "^19.3.3",

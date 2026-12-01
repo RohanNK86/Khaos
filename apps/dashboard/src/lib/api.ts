@@ -16,6 +16,8 @@ import {
   type Tool,
 } from "@mcpify/contracts";
 
+import { autopilotHttp, type AutopilotApi } from "./autopilot";
+
 export type RepairStatus = RepairProposal["status"];
 
 export interface ContinueBody {
@@ -24,7 +26,7 @@ export interface ContinueBody {
 }
 
 /** The subset of the API the dashboard uses. Implemented by the HTTP client and the mock client. */
-export interface ApiClient {
+export interface ApiClient extends AutopilotApi {
   health(): Promise<boolean>;
   listSites(): Promise<Site[]>;
   listTools(query?: { siteId?: string; status?: Tool["status"] }): Promise<Tool[]>;
@@ -132,5 +134,6 @@ export function createHttpClient(baseUrl: string, fetchImpl: FetchLike = fetch):
     listRepairs: (status) => call(p(RepairProposalSchema.array()), "GET", `/repairs${queryString({ status })}`),
     approveRepair: (id) => call(parseApprovedRepair, "POST", `/repairs/${enc(id)}/approve`),
     rejectRepair: (id) => call(p(RepairProposalSchema), "POST", `/repairs/${enc(id)}/reject`),
+    ...autopilotHttp(call),
   };
 }

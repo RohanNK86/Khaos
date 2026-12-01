@@ -19,7 +19,8 @@
     "tunnel": "cloudflared tunnel --url http://localhost:4100 --http-host-header localhost:4100",
     "voice:up": "pnpm --filter @mcpify/voice voice:up",
     "demo:all": "pnpm build:web && pnpm --parallel --filter @mcpify/api --filter @mcpify/portals --filter @mcpify/mcp-server --filter @mcpify/voice start & pnpm --filter @mcpify/dashboard dev",
-    "demo:reset": "pnpm --filter @mcpify/api demo:reset"
+    "demo:reset": "pnpm --filter @mcpify/api demo:reset",
+    "smoke:autopilot": "tsx scripts/autopilot-smoke.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

@@ -216,7 +216,7 @@ function safetyCard() {
   const eff = effectiveSafety(p, { dryRun: s.dryRun, strictGuard: s.strictGuard });
   return h("section", { class: `card safety ${eff.dryRun ? "is-safe" : "is-live"}` }, [
     h("div", { class: "safety-head" }, [
-      h("span", { class: "eyebrow" }, "Safety"),
+      h("h2", { class: "safety-title" }, "Safety"),
       h("span", { class: `pill${eff.dryRun ? "" : " live"}` }, eff.dryRun ? "Nothing is sent" : "Live: sends for real"),
     ]),
     h("label", { class: "toggle" }, [
@@ -248,7 +248,7 @@ function tabs() {
 }
 
 function toolsView() {
-  if (!s.origin) return h("section", { class: "card empty" }, [h("span", { class: "emoji", "aria-hidden": "true" }, "🧭"), h("p", {}, "Open a website in this tab. If the page is not on localhost, click the MCPify icon on it to give access.")]);
+  if (!s.origin) return h("section", { class: "card empty" }, [h("span", { class: "icon i-compass", "aria-hidden": "true" }), h("p", {}, "Open a website in this tab. If the page is not on localhost, click the MCPify icon on it to give access.")]);
   if (s.tool && !s.running && !s.result) return formView(s.tool);
   const n = s.source.tools.length;
   const list = n
@@ -256,12 +256,17 @@ function toolsView() {
       h("div", { class: "section-title" }, [h("h3", {}, "What you can do here"), h("span", { class: "chip" }, `${n} tool${n === 1 ? "" : "s"}`)]),
       h("div", { class: "tool-list" }, s.source.tools.map((t) =>
         h("button", { class: "tool", "data-testid": `tool-${t.name}`, disabled: s.running, onclick: () => { openForm(t); render(); } }, [
-          h("span", { class: "tool-head" }, [h("span", {}, t.title), h("span", { class: "tool-arrow", "aria-hidden": "true" }, "→")]),
+          h("span", { class: "tool-head" }, [h("span", {}, t.title), h("span", { class: "tool-arrow", "aria-hidden": "true" })]),
           h("small", {}, t.description),
-          h("span", { class: "tool-meta" }, [h("span", { class: "chip" }, `${t.steps.length} steps`)]),
+          h("span", { class: "tool-meta" }, [
+            h("span", { class: "chip" }, `${t.steps.length} steps`),
+            t.steps.some((st) => st.risk === "commit")
+              ? h("span", { class: "chip sends" }, "sends · asks you first")
+              : h("span", { class: "chip readonly" }, "read only"),
+          ]),
         ]))),
     ])
-    : h("section", { class: "card empty" }, [h("span", { class: "emoji", "aria-hidden": "true" }, "🧰"), h("p", {}, "No approved MCPify tools for this site yet."), h("p", { class: "muted" }, `Checked ${s.apiBase}/sites/manifest and the bundled demo tools.`)]);
+    : h("section", { class: "card empty" }, [h("span", { class: "icon i-tools", "aria-hidden": "true" }), h("p", {}, "No approved MCPify tools for this site yet."), h("p", { class: "muted" }, `Checked ${s.apiBase}/sites/manifest and the bundled demo tools.`)]);
   return h("div", { class: "stack" }, [list, askCard(), faqCard()]);
 }
 
@@ -300,7 +305,7 @@ function askCard() {
   const help = s.help;
   const label = help?.by === "ai" ? "AI answer from this page and its tools" : "Best match on this page";
   return h("section", { class: "card ask", "data-testid": "ask" }, [
-    h("div", { class: "card-title" }, [h("span", { class: "icon", "aria-hidden": "true" }, "?"), h("h3", {}, "Ask about this site")]),
+    h("div", { class: "card-title" }, [h("span", { class: "icon i-ask", "aria-hidden": "true" }), h("h3", {}, "Ask about this site")]),
     h("form", { class: "row", onsubmit: (e: Event) => { e.preventDefault(); if (s.helpQuery.trim().length > 1) void ask(s.helpQuery.trim()); } }, [
       h("input", { "data-testid": "ask-input", type: "search", placeholder: "e.g. What documents do I need?", value: s.helpQuery, oninput: (e: Event) => { s.helpQuery = (e.target as HTMLInputElement).value; } }),
       h("button", { type: "submit", class: "primary", "data-testid": "ask-btn", disabled: help?.loading === true, "aria-busy": help?.loading ? "true" : undefined },
@@ -326,7 +331,7 @@ function faqCard() {
   const faq = siteFaq(s.source.site, s.source.tools, s.pageText);
   if (!faq.length) return null;
   return h("section", { class: "card faq", "data-testid": "faq" }, [
-    h("div", { class: "card-title" }, [h("span", { class: "icon", "aria-hidden": "true" }, "i"), h("h3", {}, "FAQ about this site")]),
+    h("div", { class: "card-title" }, [h("span", { class: "icon i-info", "aria-hidden": "true" }), h("h3", {}, "FAQ about this site")]),
     ...faq.map((x) => h("details", {
       "data-faq": x.q, open: s.faqOpen.has(x.q),
       ontoggle: (e: Event) => { if ((e.target as HTMLDetailsElement).open) s.faqOpen.add(x.q); else s.faqOpen.delete(x.q); },
@@ -453,14 +458,17 @@ function runView() {
       ]),
       s.running ? h("button", { class: "small", onclick: () => abort?.abort() }, "Stop") : h("button", { class: "small", onclick: () => { Object.assign(s, { result: null, runError: null, tool: null }); render(); } }, "Done"),
     ]),
-    steps.length ? progress(steps.filter((st) => s.traces.has(st.id)).length, steps.length, !s.running) : null,
+    steps.length ? progress(steps.filter((st) => s.traces.has(st.id)).length, steps.length, !s.running, status) : null,
     needView(),
-    h("ol", { class: "timeline", "data-testid": "timeline" }, steps.map((st) => {
+    h("ol", { class: "timeline", "data-testid": "timeline" }, steps.map((st, n) => {
       const t = s.traces.get(st.id);
       const stepStatus = t?.status ?? "pending";
       const live = stepStatus === "awaiting" || st.id === current;
       return h("li", { "data-step": st.id, "data-status": stepStatus, class: st.id === current ? "current" : undefined, "aria-current": st.id === current ? "step" : undefined }, [
-        h("span", { class: "dot", ...motion(t ? `dot:${st.id}:${stepStatus}` : null, live) }), h("span", {}, [st.intent, t?.error ? h("span", { class: "why" }, t.error) : null]),
+        h("span", { class: "num", "aria-hidden": "true" }, String(n + 1).padStart(2, "0")),
+        h("span", { class: "dot", ...motion(t ? `dot:${st.id}:${stepStatus}` : null, live) }),
+        h("span", { class: "txt" }, [h("span", { class: "intent" }, st.intent), t?.error ? h("span", { class: "why" }, t.error) : null]),
+        stepValue(st, tool) ? h("span", { class: "val", title: stepValue(st, tool) }, stepValue(st, tool)) : null,
       ]);
     })),
     h("p", { class: "blocked-line", "data-testid": "blocked" }, [h("b", { "data-testid": "blocked-count" }, String(blockedCount)), ` request${blockedCount === 1 ? "" : "s"} blocked by the network guard`]),
@@ -475,14 +483,23 @@ function runView() {
   ]);
 }
 
+/** The value a step fills, from what the person typed (never sensitive inputs or files), for the answer column. */
+function stepValue(st: Tool["steps"][number], tool: Tool | null): string | undefined {
+  if (!tool || !("param" in st.action) || st.action.type === "upload" || st.action.type === "userInput") return undefined;
+  const field = formFields(tool).find((f) => f.key === (st.action as { param: string }).param);
+  const v = s.lastInputs[(st.action as { param: string }).param];
+  if (!field || field.sensitive || v === undefined || v === "") return undefined;
+  return typeof v === "boolean" ? (v ? "Yes" : "No") : String(v);
+}
+
 /** Progress bar of traced steps; the fill grows from the previous value. */
 let lastProgress = 0;
-function progress(done: number, total: number, over: boolean) {
+function progress(done: number, total: number, over: boolean, status: string) {
   const p = total ? done / total : 0;
   const from = p >= lastProgress ? lastProgress : 0;
   const grow = motion(`progress:${done}/${total}`);
   if (!grow["data-enter"]) lastProgress = p;
-  return h("div", { class: `progress${over ? " done" : ""}` }, [
+  return h("div", { class: `progress${over ? " done" : ""}`, "data-status": status }, [
     h("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(total), "aria-valuenow": String(done), "aria-label": "Steps done" }, [
       h("span", { ...grow, style: `--p:${p.toFixed(3)};--from:${from.toFixed(3)}${grow.style ? `;${String(grow.style)}` : ""}` }),
     ]),
@@ -663,7 +680,7 @@ async function openSuggested(target: Tool, carried: Details) {
 function chatView() {
   const disabled = s.chatDisabled ?? (s.source.tools.length ? null : "No tools for this site.");
   return h("section", { class: "card" }, [
-    h("div", { class: "card-title" }, [h("span", { class: "icon", "aria-hidden": "true" }, "💬"), h("h3", {}, "Chat with this site's tools")]),
+    h("div", { class: "card-title" }, [h("span", { class: "icon i-chat", "aria-hidden": "true" }), h("h3", {}, "Chat with this site's tools")]),
     s.chatLog.length ? h("div", { class: "chatlog" }, s.chatLog.map((m, i) => h("div", { class: `msg ${m.who}`, ...motion(`msg:${i}`) }, m.text))) : null,
     disabled ? h("p", { class: "muted chat-disabled", "data-testid": "chat-disabled" }, disabled) : null,
     h("form", { class: "chat-form", onsubmit: (e: Event) => {

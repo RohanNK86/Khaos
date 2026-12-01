@@ -244,44 +244,11 @@ Set these in `.env` (template: `.env.example`):
 
 | Variable | Notes |
 |---|---|
-| `DATABASE_URL` |  |
-| `API_URL` |  |
-| `API_PORT` |  |
-| `MCP_PORT` |  |
-| `MCP_HOST` | deployment: 0.0.0.0 |
-| `MCP_ALLOWED_HOSTS` | deployment: mcp.<domain> |
-| `HEADLESS` | 1 = run server-side Chromium without a window |
-| `MCP_URL` |  |
-| `LLM_PROVIDER` | bedrock \| anthropic |
-| `AWS_REGION` |  |
-| `BEDROCK_MODEL_ID` |  |
-| `ANTHROPIC_MODEL_ID` |  |
-| `ANTHROPIC_API_KEY` | only if LLM_PROVIDER=anthropic |
-| `BLOB_DIR` | local blob store; S3 in prod |
-| `S3_BUCKET` |  |
-| `SIGNER` | local \| kms |
-| `KMS_KEY_ID` |  |
-| `LAB_TOKEN` | Layout Lab admin token for demo portals |
-| `ELEVENLABS_API_KEY` | voice: lets MCPify create/update the ElevenLabs agent |
+| `LLM_PROVIDER` | the code default is bedrock: keep this line |
+| `ANTHROPIC_API_KEY` |  |
+| `ELEVENLABS_API_KEY` | Voice (optional). `pnpm voice:up` fills ELEVENLABS_AGENT_ID and PUBLIC_MCP_URL in for you. |
 | `ELEVENLABS_AGENT_ID` |  |
-| `PUBLIC_MCP_URL` | https URL of the MCP server for ElevenLabs |
-| `DOMAIN` | e.g. mcpify.xyz (deployment only) |
-| `POSTGRES_PASSWORD` | change in production |
-| `GITHUB_CLIENT_ID` | GitHub OAuth app (callback: <PUBLIC_API_URL>/hub/auth/github/callback) |
-| `GITHUB_CLIENT_SECRET` |  |
-| `HUB_MAINTAINERS` | comma-separated GitHub logins allowed to verify tools |
-| `PUBLIC_API_URL` | the API as browsers see it (GitHub redirect) |
-| `HUB_WEB_URL` | the dashboard as browsers see it |
-| `HUB_HOST` | Hub as its own site (01-CONTRACTS §22). Empty locally: use http://localhost:3000/hub?standalone=1 |
-| `HUB_COOKIE_DOMAIN` |  |
-| `HUMAN_SEAL` | commit steps need the person's passkey (default on for the real API server) |
-| `HUMAN_SEAL_FALLBACK` | code = 6-digit fallback on laptops without Touch ID / Windows Hello (not a passkey) |
-| `SEAL_RP_ID` | WebAuthn relying party (the dashboard's host) |
-| `SEAL_ORIGIN` | the dashboard origin that shows the seal page |
-| `DASHBOARD_URL` |  |
-| `WATCHDOG_INTERVAL_MS` | canary dry runs of every approved tool (0 = off) |
-| `WATCHDOG_REAL_SITES` | 1 = also canary tools on real third-party sites (dry run only) |
-| `LLM_DAILY_CALL_LIMIT` | Public deployments: daily cap on Claude calls (0/empty = none); HUB_DEV_LOGIN=0 turns off sign-in by name |
+| `PUBLIC_MCP_URL` |  |
 <!-- whackiest:end configuration -->
 
 <!-- whackiest:begin deployment -->
@@ -407,4 +374,4 @@ tools/
 | Member | Rohan N Karadigudd |
 | Member | Subhash Kashyap K H |
 
-<!-- whackiest:meta profile=35ef26334c86 generator=v1 · sections between whackiest:begin/end markers are regenerated; edit outside them, or delete a section's markers to own it -->
+<!-- whackiest:meta profile=8589d646c001 generator=v1 · sections between whackiest:begin/end markers are regenerated; edit outside them, or delete a section's markers to own it -->

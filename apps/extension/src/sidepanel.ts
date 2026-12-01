@@ -29,13 +29,16 @@ interface State {
   errors: Record<string, string>;
   running: boolean;
   traces: Map<string, StepTrace>;
-  need: { need: Need; answer: (a: NeedAnswer) => void } | null;
+  /** `draft` = what the person has typed so far (memory only, dropped with the need). */
+  need: { need: Need; answer: (a: NeedAnswer) => void; draft?: string } | null;
   blocked: BlockedRequest[];
   result: RunResult | null;
   runError: string | null;
   chat: ChatMessage[];
   chatLog: { who: "user" | "assistant" | "system"; text: string }[];
   chatDisabled: string | null;
+  /** What the person is typing in Chat; kept in state so a background re-render (page text, tool list) never clears it. */
+  chatDraft: string;
   /** Saved details: exists on this device / unlocked in this panel (the key lives only in memory). */
   hasVault: boolean;
   vault: OpenVault | null;
@@ -70,7 +73,7 @@ const app = document.getElementById("app")!;
 const s: State = {
   tabId: null, origin: null, policy: policyFor(null), apiBase: DEFAULT_API_BASE, source: { source: "none", site: null, tools: [] },
   tab: "tools", dryRun: true, strictGuard: true, tool: null, values: {}, files: new Map(), errors: {}, running: false,
-  traces: new Map(), need: null, blocked: [], result: null, runError: null, chat: [], chatLog: [], chatDisabled: null,
+  traces: new Map(), need: null, blocked: [], result: null, runError: null, chat: [], chatLog: [], chatDisabled: null, chatDraft: "",
   hasVault: false, vault: null, vaultMsg: null, prefilled: new Set(), lastInputs: {}, allTools: [], pending: null,
   pageText: "", helpQuery: "", help: null, faqOpen: new Set(),
 };
@@ -398,11 +401,11 @@ function needView() {
     ]);
   }
   const need = n.need;
-  let value = "";
-  return h("form", { class: "card need", "data-testid": "need", onsubmit: (e: Event) => { e.preventDefault(); n.answer({ value }); } }, [
+  // The typed value lives on this need (memory only) so a re-render from the next trace line never clears it; it goes with the need.
+  return h("form", { class: "card need", "data-testid": "need", onsubmit: (e: Event) => { e.preventDefault(); n.answer({ value: n.draft ?? "" }); } }, [
     h("h3", {}, need.param === "captcha" ? "Type the CAPTCHA" : need.param === "otp" ? "Type the OTP" : "Your input"),
     h("p", {}, need.prompt),
-    h("input", { "data-testid": "need-input", type: need.sensitive ? "password" : "text", autocomplete: "one-time-code", required: true, oninput: (e: Event) => { value = (e.target as HTMLInputElement).value; } }),
+    h("input", { "data-testid": "need-input", type: need.sensitive ? "password" : "text", autocomplete: "one-time-code", required: true, value: n.draft ?? "", oninput: (e: Event) => { n.draft = (e.target as HTMLInputElement).value; } }),
     h("p", { class: "muted" }, "Typed by you, used once, never stored."),
     h("div", { class: "row" }, [
       h("button", { type: "submit", class: "primary", "data-testid": "need-submit" }, "Continue"),
@@ -444,8 +447,16 @@ function runView() {
 const finished = (run?: Run) => run?.status === "succeeded" || run?.status === "dry_run_complete";
 
 // ── saved details ────────────────────────────────────────────────────────────
-function pinInput(testid: string, onValue: (v: string) => void) {
-  return h("input", { type: "password", inputmode: "numeric", autocomplete: "off", placeholder: "PIN (4-8 digits)", "data-testid": testid, oninput: (e: Event) => onValue((e.target as HTMLInputElement).value) });
+/** PINs being typed, per box, in this panel's memory only: a background re-render keeps them; `takePin` hands one over and forgets it. */
+const pinDrafts = new Map<string, string>();
+function takePin(testid: string): string {
+  const pin = pinDrafts.get(testid) ?? "";
+  pinDrafts.delete(testid);
+  return pin;
+}
+
+function pinInput(testid: string) {
+  return h("input", { type: "password", inputmode: "numeric", autocomplete: "off", placeholder: "PIN (4-8 digits)", "data-testid": testid, value: pinDrafts.get(testid) ?? "", oninput: (e: Event) => { pinDrafts.set(testid, (e.target as HTMLInputElement).value); } });
 }
 
 async function unlock(pin: string): Promise<boolean> {
@@ -460,10 +471,9 @@ async function unlock(pin: string): Promise<boolean> {
 }
 
 function unlockCard(text: string, after: () => void) {
-  let pin = "";
-  return h("form", { class: "card", "data-testid": "unlock", onsubmit: async (e: Event) => { e.preventDefault(); if (await unlock(pin)) after(); render(); } }, [
+  return h("form", { class: "card", "data-testid": "unlock", onsubmit: async (e: Event) => { e.preventDefault(); if (await unlock(takePin("unlock-pin"))) after(); render(); } }, [
     h("p", {}, text),
-    h("div", { class: "row" }, [pinInput("unlock-pin", (v) => { pin = v; }), h("button", { type: "submit" }, "Unlock")]),
+    h("div", { class: "row" }, [pinInput("unlock-pin"), h("button", { type: "submit" }, "Unlock")]),
     s.vaultMsg ? h("p", { class: "err" }, s.vaultMsg) : null,
   ]);
 }
@@ -477,8 +487,8 @@ function saveCard(tool: Tool, run: Run) {
     const justSaved = s.vaultMsg?.startsWith("Saved") === true;
     return h("p", { class: justSaved ? "ok" : "muted", "data-testid": justSaved ? "vault-msg" : "saved-uptodate" }, justSaved ? s.vaultMsg! : "Your saved details are up to date.");
   }
-  let pin = "";
   const save = async () => {
+    const pin = takePin("save-pin");
     try {
       if (!s.vault) {
         if (s.hasVault) {
@@ -502,7 +512,7 @@ function saveCard(tool: Tool, run: Run) {
     h("dl", {}, Object.entries(toSave).flatMap(([c, v]) => [h("dt", {}, conceptLabel(c)), h("dd", {}, v)])),
     h("p", { class: "muted" }, "Encrypted with your PIN and kept only on this device. Never passwords, OTPs, CAPTCHAs, card, bank or Aadhaar numbers, files or declarations."),
     h("div", { class: "row" }, [
-      s.vault ? null : pinInput("save-pin", (v) => { pin = v; }),
+      s.vault ? null : pinInput("save-pin"),
       h("button", { class: "primary", "data-testid": "save-details-btn", onclick: () => void save() }, s.vault ? "Save" : s.hasVault ? "Unlock and save" : "Save with this PIN"),
     ]),
     s.vaultMsg ? h("p", { class: s.vaultMsg.startsWith("Saved") ? "ok" : "err", "data-testid": "vault-msg" }, s.vaultMsg) : null,
@@ -605,13 +615,18 @@ async function openSuggested(target: Tool, carried: Details) {
 }
 
 function chatView() {
-  let text = "";
   const disabled = s.chatDisabled ?? (s.source.tools.length ? null : "No tools for this site.");
   return h("section", { class: "card" }, [
     h("div", { class: "chatlog" }, s.chatLog.map((m) => h("div", { class: `msg ${m.who}` }, m.text))),
     disabled ? h("p", { class: "muted", "data-testid": "chat-disabled" }, disabled) : null,
-    h("form", { onsubmit: (e: Event) => { e.preventDefault(); if (text.trim()) void sendChat(text.trim()); } }, [
-      h("textarea", { rows: 3, placeholder: "Describe the task, for example: check the status of SSP-2026-000123", disabled: !!disabled || s.running, oninput: (e: Event) => { text = (e.target as HTMLTextAreaElement).value; } }),
+    h("form", { onsubmit: (e: Event) => {
+      e.preventDefault();
+      const text = s.chatDraft.trim();
+      if (!text) return;
+      s.chatDraft = "";
+      void sendChat(text);
+    } }, [
+      h("textarea", { rows: 3, placeholder: "Describe the task, for example: check the status of SSP-2026-000123", value: s.chatDraft, disabled: !!disabled || s.running, oninput: (e: Event) => { s.chatDraft = (e.target as HTMLTextAreaElement).value; } }),
       h("button", { type: "submit", class: "primary", disabled: !!disabled || s.running }, "Send"),
     ]),
   ]);

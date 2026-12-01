@@ -1,0 +1,36 @@
+name: readme
+# Regenerates the personalised README when something that changes the project's identity is pushed.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/package.json'
+      - 'apps/**'
+      - 'packages/**'
+      - 'docs/**'
+      - 'bench/**'
+      - 'infra/**'
+      - 'PROBLEM_STATEMENT.md'
+      - 'PRODUCT.md'
+      - '.whackiest.json'
+      - '.env.example'
+      - 'tools/whackiest/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: readme-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  readme:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./tools/whackiest
+        with:
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}

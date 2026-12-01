@@ -1,0 +1,72 @@
+name: wHACKiest README generator
+description: Understands what a repository is about and keeps a personalised README up to date.
+author: team khaos
+branding:
+  icon: book-open
+  color: purple
+
+inputs:
+  anthropic-api-key:
+    description: Optional. With a key, Claude writes the narrative parts (overview, features, domain sections). Without one, everything is derived from repo facts.
+    required: false
+    default: ''
+  readme:
+    description: README path relative to the repository root.
+    required: false
+    default: README.md
+  commit:
+    description: Commit and push the updated README ("true") or only fail when it is out of date ("check").
+    required: false
+    default: 'true'
+  commit-message:
+    description: Commit message for the update (wHACKiest convention).
+    required: false
+    default: 'scribble: refresh README from project profile'
+
+outputs:
+  changed:
+    description: '"true" when the README was changed.'
+    value: ${{ steps.generate.outputs.changed }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - name: Install Claude SDK (only when a key is provided)
+      if: inputs.anthropic-api-key != ''
+      shell: bash
+      run: npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$GITHUB_ACTION_PATH" @anthropic-ai/sdk@^1
+
+    - name: Check README
+      if: inputs.commit == 'check'
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/readme.mjs" --check --out "${{ inputs.readme }}"
+
+    - name: Generate README
+      id: generate
+      if: inputs.commit != 'check'
+      shell: bash
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+      run: |
+        node "$GITHUB_ACTION_PATH/readme.mjs" --out "${{ inputs.readme }}"
+        if git diff --quiet -- "${{ inputs.readme }}"; then
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          git --no-pager diff --stat -- "${{ inputs.readme }}"
+        fi
+
+    - name: Commit and push
+      if: inputs.commit == 'true' && steps.generate.outputs.changed == 'true'
+      shell: bash
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -- "${{ inputs.readme }}"
+        git commit -m "${{ inputs.commit-message }}"
+        git pull --rebase --autostash
+        git push

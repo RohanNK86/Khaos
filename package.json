@@ -21,7 +21,11 @@
     "voice:up": "pnpm --filter @mcpify/voice voice:up",
     "demo:all": "pnpm build:web && pnpm --parallel --filter @mcpify/api --filter @mcpify/portals --filter @mcpify/mcp-server --filter @mcpify/voice start & pnpm --filter @mcpify/dashboard dev",
     "demo:reset": "pnpm --filter @mcpify/api demo:reset",
-    "smoke:autopilot": "tsx scripts/autopilot-smoke.ts"
+    "smoke:autopilot": "tsx scripts/autopilot-smoke.ts",
+    "hooks:install": "node tools/whackiest/commit.mjs install",
+    "commit:suggest": "node tools/whackiest/commit.mjs suggest",
+    "readme:generate": "node tools/whackiest/readme.mjs",
+    "test:whackiest": "node --test \"tools/whackiest/test/*.test.mjs\""
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

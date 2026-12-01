@@ -19,8 +19,21 @@ export interface Renewal {
 interface Draft { passNo?: string; confirmed?: boolean; route?: string; from?: string; to?: string; photo?: { name: string; size: number } }
 type Errors = Record<string, string>;
 
-export function createBusPassPortal(opts: { apiUrl?: string } = {}) {
+/** ElevenLabs Agents widget embed (elevenlabs.io/docs/agents-platform/customization/widget). */
+export const VOICE_WIDGET_SCRIPT = "https://unpkg.com/@elevenlabs/convai-widget-embed";
+const AGENT_ID = /^[A-Za-z0-9_-]{1,128}$/;
+
+/** The Sahayak call button, floating bottom right, when an agent id is configured (a public value, never a key). */
+export function voiceWidget(agentId: string | undefined): string {
+  const id = (agentId ?? "").trim();
+  if (!AGENT_ID.test(id)) return "";
+  return `<elevenlabs-convai agent-id="${esc(id)}"></elevenlabs-convai>
+<script src="${VOICE_WIDGET_SCRIPT}" async type="text/javascript"></script>`;
+}
+
+export function createBusPassPortal(opts: { apiUrl?: string; voiceAgentId?: string } = {}) {
   const app = express();
+  const voice = voiceWidget(opts.voiceAgentId ?? process.env.ELEVENLABS_AGENT_ID);
   const sessions = new SessionStore();
   const apiUrl = apiUrlOf(opts.apiUrl);
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024 } });
@@ -42,7 +55,7 @@ export function createBusPassPortal(opts: { apiUrl?: string } = {}) {
   app.use(express.urlencoded({ extended: false }));
 
   const render = (c: PortalCtx, title: string, body: string) =>
-    page({ portalName: PORTAL, tagline: TAGLINE, title, body, nav: NAV, footer: "Demo City Transport Corporation (fictional)", extraHead: HEAD_STYLE + ownerScript(c, apiUrl, "buspass") });
+    page({ portalName: PORTAL, tagline: TAGLINE, title, body, nav: NAV, footer: "Demo City Transport Corporation (fictional)", extraHead: HEAD_STYLE + ownerScript(c, apiUrl, "buspass"), tail: voice });
   const draftOf = (c: PortalCtx): Draft => (c.s.draft ??= {}) as Draft;
   const passOf = (d: Draft): ExistingPass | undefined => (d.passNo ? EXISTING_PASSES[d.passNo] : undefined);
   const err = (id: string, e?: string) => (e ? `<span class="error" id="${id}_err">${esc(e)}</span>` : "");

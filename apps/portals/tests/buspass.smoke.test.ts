@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { chromium, type Browser, type Page } from "playwright";
 import { createBusPassPortal } from "../src/index.js";
+import { VOICE_WIDGET_SCRIPT, voiceWidget } from "../src/buspass/app.js";
 import { FILES, lab, listen, otpOf, TOKEN } from "./helpers.js";
 
 const PHOTO = fileURLToPath(new URL("sample-student-photo.png", FILES));
@@ -35,6 +36,21 @@ async function toStep3(page: Page) {
 test("every page shows the DEMO banner and lab hooks need the token", async () => {
   for (const p of ["/", "/renew/1", "/status"]) expect(await (await fetch(base + p)).text()).toContain('id="demoBanner"');
   expect((await fetch(`${base}/__lab/state`)).status).toBe(401);
+});
+
+test("Sahayak voice widget: floating at the end of <body> when an agent id is set, absent otherwise", async () => {
+  const { server: withVoice, base: voiceBase } = listen(createBusPassPortal({ voiceAgentId: "agent_abc123" }));
+  try {
+    for (const p of ["/", "/renew/1", "/status"]) {
+      const html = await (await fetch(voiceBase + p)).text();
+      expect(html).toMatch(/<elevenlabs-convai agent-id="agent_abc123"><\/elevenlabs-convai>\s*<script src="[^"]+" async type="text\/javascript"><\/script>\s*<\/body>/);
+      expect(html).toContain(VOICE_WIDGET_SCRIPT);
+    }
+  } finally {
+    withVoice.close();
+  }
+  expect(voiceWidget(undefined)).toBe("");
+  expect(voiceWidget('"><script>')).toBe("");
 });
 
 test("renew pass: lookup → confirm → photo/route/dates → OTP → new pass number; status lookup", async () => {

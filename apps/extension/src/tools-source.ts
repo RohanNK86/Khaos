@@ -6,7 +6,10 @@ import checkDues from "../../../fixtures/tools/fees.check_dues.v1.json";
 import payFee from "../../../fixtures/tools/fees.pay_semester_fee.v1.json";
 import sites from "../../../fixtures/sites.json";
 
-export const DEFAULT_API_BASE = "http://localhost:4000";
+declare const __MCPIFY_DEFAULT_API__: string | undefined;
+
+/** The API until changed in Settings: localhost, or the deployed API when built with MCPIFY_API_BASE. */
+export const DEFAULT_API_BASE = (typeof __MCPIFY_DEFAULT_API__ !== "undefined" && __MCPIFY_DEFAULT_API__) || "http://localhost:4000";
 
 export interface ToolSource {
   source: "api" | "bundled" | "none";

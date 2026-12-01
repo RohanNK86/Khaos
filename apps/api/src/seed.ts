@@ -12,8 +12,23 @@ export interface Fixtures {
   tools: Tool[];
 }
 
-/** Read fixtures/sites.json and fixtures/tools/*.json. `rewrite` may edit the raw text (tests retarget ports). */
-export function loadFixtures(rewrite: (raw: string) => string = (s) => s, root = p("fixtures")): Fixtures {
+const LOCAL_PORTALS = [
+  ["http://localhost:5101", "PORTAL_SCHOLARSHIP_URL"],
+  ["http://localhost:5102", "PORTAL_FEES_URL"],
+  ["http://localhost:5103", "PORTAL_BUSPASS_URL"],
+] as const;
+
+/**
+ * Deployed demo portals: the fixtures say http://localhost:5101-5103; PORTAL_SCHOLARSHIP_URL / PORTAL_FEES_URL /
+ * PORTAL_BUSPASS_URL (e.g. https://scholarship.example.xyz) replace them. Unset (laptops) = unchanged.
+ */
+export function portalUrlRewrite(env: NodeJS.ProcessEnv = process.env): (raw: string) => string {
+  const map = LOCAL_PORTALS.flatMap(([local, key]) => (env[key] ? [[local, env[key]!.replace(/\/+$/, "")] as const] : []));
+  return (raw) => map.reduce((s, [from, to]) => s.replaceAll(from, to), raw);
+}
+
+/** Read fixtures/sites.json and fixtures/tools/*.json. `rewrite` may edit the raw text (default: portalUrlRewrite; tests retarget ports). */
+export function loadFixtures(rewrite: (raw: string) => string = portalUrlRewrite(), root = p("fixtures")): Fixtures {
   const sitesFile = join(root, "sites.json");
   const sites = existsSync(sitesFile) ? (JSON.parse(rewrite(readFileSync(sitesFile, "utf8"))) as unknown[]).map((s) => SiteSchema.parse(s)) : [];
   const toolDir = join(root, "tools");

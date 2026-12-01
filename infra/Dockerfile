@@ -2,7 +2,8 @@
 # The service is chosen with the command, see docker-compose.prod.yml.
 FROM mcr.microsoft.com/playwright:v1.65.1-noble
 WORKDIR /app
-RUN corepack enable
+# corepack is not in the Playwright image: install the pnpm version pinned in package.json
+RUN npm install -g pnpm@9.15.9
 COPY . .
 RUN pnpm install --frozen-lockfile \
  && pnpm --filter @mcpify/agent-ready build \

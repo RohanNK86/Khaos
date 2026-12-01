@@ -17,7 +17,7 @@
 | **Key technologies** | TypeScript, Vitest, WebAuthn (passkeys), Drizzle ORM, Fastify, Playwright, PostgreSQL, Zod |
 | **Runtime** | Node.js 22 |
 | **Components** | 16 workspace packages |
-| **Tests** | 65 test files (Vitest, Playwright) |
+| **Tests** | 66 test files (Vitest, Playwright) |
 | **Problem statement** | `README.md#problem` |
 <!-- whackiest:end glance -->
 
@@ -260,7 +260,7 @@ Deployment assets: `Dockerfile`, `docker-compose`, `infra/`.
 <!-- whackiest:begin testing -->
 ## Testing
 
-65 test files using Vitest, Playwright.
+66 test files using Vitest, Playwright.
 
 ```bash
 pnpm test
@@ -374,4 +374,4 @@ tools/
 | Member | Rohan N Karadigudd |
 | Member | Subhash Kashyap K H |
 
-<!-- whackiest:meta profile=8589d646c001 generator=v1 · sections between whackiest:begin/end markers are regenerated; edit outside them, or delete a section's markers to own it -->
+<!-- whackiest:meta profile=1f99ac9f0cba generator=v1 · sections between whackiest:begin/end markers are regenerated; edit outside them, or delete a section's markers to own it -->

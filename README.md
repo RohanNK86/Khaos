@@ -7,6 +7,20 @@
 
 ---
 
+<!-- whackiest:begin glance -->
+## At a glance
+
+| | |
+|---|---|
+| **Category** | Web application · AI / ML · Developer tool |
+| **Languages** | TypeScript (92%), JavaScript (5%) |
+| **Key technologies** | TypeScript, Vitest, WebAuthn (passkeys), Drizzle ORM, Fastify, Playwright, PostgreSQL, Zod |
+| **Runtime** | Node.js 22 |
+| **Components** | 16 workspace packages |
+| **Tests** | 65 test files (Vitest, Playwright) |
+| **Problem statement** | `README.md#problem` |
+<!-- whackiest:end glance -->
+
 ## The problem
 
 Most of the web was built only for humans. Government portals, university systems, insurance and enterprise intranets usually have **no API and no MCP server**, so AI agents cannot use them reliably.
@@ -141,6 +155,248 @@ Tests: `pnpm test` (Postgres must be running). Status of every part: `docs/STATU
 - Never automates login, OTP or payment steps without a human.
 - Real third-party sites are used only in dry-run, at human pace, and only where their terms allow it.
 
+<!-- whackiest:begin architecture -->
+## Architecture
+
+Internal dependencies between workspace packages (arrow = "imports"). `@mcpify/contracts` is imported by almost every package, so it is left out of the graph.
+
+```mermaid
+flowchart LR
+  subgraph apps
+    _mcpify_api["api"]
+    _mcpify_dashboard["dashboard"]
+    _mcpify_extension["extension"]
+    _mcpify_mcp_server["mcp-server"]
+    _mcpify_portals["portals"]
+    _mcpify_recorder["recorder"]
+    _mcpify_voice["voice"]
+  end
+  subgraph bench
+    _mcpify_bench["bench"]
+  end
+  subgraph packages
+    _mcpify_agent_ready["agent-ready"]
+    _mcpify_autopilot["autopilot"]
+    _mcpify_compiler["compiler"]
+    _mcpify_contracts["contracts"]
+    _mcpify_engine["engine"]
+    _mcpify_llm["llm"]
+    _mcpify_repair["repair"]
+    _mcpify_storage["storage"]
+  end
+  _mcpify_api --> _mcpify_autopilot
+  _mcpify_api --> _mcpify_engine
+  _mcpify_api --> _mcpify_llm
+  _mcpify_api --> _mcpify_repair
+  _mcpify_api --> _mcpify_storage
+  _mcpify_api --> _mcpify_portals
+  _mcpify_dashboard --> _mcpify_autopilot
+  _mcpify_extension --> _mcpify_autopilot
+  _mcpify_extension --> _mcpify_engine
+  _mcpify_extension --> _mcpify_portals
+  _mcpify_mcp_server --> _mcpify_storage
+  _mcpify_mcp_server --> _mcpify_portals
+  _mcpify_mcp_server --> _mcpify_api
+  _mcpify_recorder --> _mcpify_engine
+  _mcpify_recorder --> _mcpify_storage
+  _mcpify_bench --> _mcpify_engine
+  _mcpify_bench --> _mcpify_portals
+  _mcpify_bench --> _mcpify_storage
+  _mcpify_bench --> _mcpify_api
+  _mcpify_bench --> _mcpify_mcp_server
+  _mcpify_agent_ready --> _mcpify_engine
+  _mcpify_agent_ready --> _mcpify_portals
+  _mcpify_compiler --> _mcpify_engine
+  _mcpify_compiler --> _mcpify_llm
+  _mcpify_compiler --> _mcpify_recorder
+  _mcpify_compiler --> _mcpify_portals
+  _mcpify_engine --> _mcpify_autopilot
+  _mcpify_engine --> _mcpify_portals
+  _mcpify_repair --> _mcpify_engine
+  _mcpify_repair --> _mcpify_llm
+  _mcpify_repair --> _mcpify_portals
+```
+
+| Component | Path | What it does |
+|---|---|---|
+| **@mcpify/api** | `apps/api` | Fastify 5 + Drizzle (Postgres) API at `http://localhost:4000` (env `API_PORT`). Implements every endpoint of `docs/01-CONTRACTS.md` §11, runs tools server-side (Playwright), issues signed receipts, and proxies agent steps to Claude. |
+| **@mcpify/dashboard** | `apps/dashboard` | — |
+| **@mcpify/extension** | `apps/extension` | MCPify in the user's own tab (Chrome MV3) |
+| **@mcpify/mcp-server** | `apps/mcp-server` | Remote MCP server (streamable HTTP, stateless) at `http://localhost:4100/mcp` (env `MCP_PORT`), plus a **live run view** at `http://localhost:4100/`. It is a thin client of the MCPify API (`API_URL`, default `http://localhost:4000`, see `apps/api`): the API owns tools, runs,… |
+| **@mcpify/portals** | `apps/portals` | Demo portals |
+| **@mcpify/recorder** | `apps/recorder` | Record a task once |
+| **@mcpify/voice** | `apps/voice` | Sahayak voice client (C13 prep) |
+| **@mcpify/bench** | `bench` | Everything runs in-process on random ports: the 3 demo portals, the API (scratch database `mcpify_bench`), the MCP server, and a real MCP client. Each flow: tool call → the bench answers every pause like a person would (approve; OTP from the portal's phone; CAPTCHA; demo… |
+| **@mcpify/agent-ready** | `packages/agent-ready` | mcpify.js, the one script tag |
+| **@mcpify/autopilot** | `packages/autopilot` | — |
+| **@mcpify/compiler** | `packages/compiler` | Recording → draft Tool (Semantic Step Contracts) |
+| **@mcpify/contracts** | `packages/contracts` | Zod schemas and types for everything in `docs/01-CONTRACTS.md`. |
+| **@mcpify/engine** | `packages/engine` | The verified engine |
+| **@mcpify/llm** | `packages/llm` | The only place that calls Claude (Claude Haiku 5.5). `LLM_PROVIDER=bedrock` (default; Mantle client, `AWS_REGION`, `BEDROCK_MODEL_ID`) or `anthropic` (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL_ID`). |
+| **@mcpify/repair** | `packages/repair` | Verified Selective Repair (C12) |
+| **@mcpify/storage** | `packages/storage` | — |
+<!-- whackiest:end architecture -->
+
+<!-- whackiest:begin configuration -->
+## Configuration
+
+Set these in `.env` (template: `.env.example`):
+
+| Variable | Notes |
+|---|---|
+| `DATABASE_URL` |  |
+| `API_URL` |  |
+| `API_PORT` |  |
+| `MCP_PORT` |  |
+| `MCP_HOST` | deployment: 0.0.0.0 |
+| `MCP_ALLOWED_HOSTS` | deployment: mcp.<domain> |
+| `HEADLESS` | 1 = run server-side Chromium without a window |
+| `MCP_URL` |  |
+| `LLM_PROVIDER` | bedrock \| anthropic |
+| `AWS_REGION` |  |
+| `BEDROCK_MODEL_ID` |  |
+| `ANTHROPIC_MODEL_ID` |  |
+| `ANTHROPIC_API_KEY` | only if LLM_PROVIDER=anthropic |
+| `BLOB_DIR` | local blob store; S3 in prod |
+| `S3_BUCKET` |  |
+| `SIGNER` | local \| kms |
+| `KMS_KEY_ID` |  |
+| `LAB_TOKEN` | Layout Lab admin token for demo portals |
+| `ELEVENLABS_API_KEY` | voice: lets MCPify create/update the ElevenLabs agent |
+| `ELEVENLABS_AGENT_ID` |  |
+| `PUBLIC_MCP_URL` | https URL of the MCP server for ElevenLabs |
+| `DOMAIN` | e.g. mcpify.xyz (deployment only) |
+| `POSTGRES_PASSWORD` | change in production |
+| `GITHUB_CLIENT_ID` | GitHub OAuth app (callback: <PUBLIC_API_URL>/hub/auth/github/callback) |
+| `GITHUB_CLIENT_SECRET` |  |
+| `HUB_MAINTAINERS` | comma-separated GitHub logins allowed to verify tools |
+| `PUBLIC_API_URL` | the API as browsers see it (GitHub redirect) |
+| `HUB_WEB_URL` | the dashboard as browsers see it |
+| `HUB_HOST` | Hub as its own site (01-CONTRACTS §22). Empty locally: use http://localhost:3000/hub?standalone=1 |
+| `HUB_COOKIE_DOMAIN` |  |
+| `HUMAN_SEAL` | commit steps need the person's passkey (default on for the real API server) |
+| `HUMAN_SEAL_FALLBACK` | code = 6-digit fallback on laptops without Touch ID / Windows Hello (not a passkey) |
+| `SEAL_RP_ID` | WebAuthn relying party (the dashboard's host) |
+| `SEAL_ORIGIN` | the dashboard origin that shows the seal page |
+| `DASHBOARD_URL` |  |
+| `WATCHDOG_INTERVAL_MS` | canary dry runs of every approved tool (0 = off) |
+| `WATCHDOG_REAL_SITES` | 1 = also canary tools on real third-party sites (dry run only) |
+| `LLM_DAILY_CALL_LIMIT` | Public deployments: daily cap on Claude calls (0/empty = none); HUB_DEV_LOGIN=0 turns off sign-in by name |
+<!-- whackiest:end configuration -->
+
+<!-- whackiest:begin deployment -->
+## Deployment
+
+Deployment assets: `Dockerfile`, `docker-compose`, `infra/`.
+<!-- whackiest:end deployment -->
+
+<!-- whackiest:begin testing -->
+## Testing
+
+65 test files using Vitest, Playwright.
+
+```bash
+pnpm test
+```
+<!-- whackiest:end testing -->
+
+<!-- whackiest:begin models -->
+## Models
+
+**Providers / frameworks:** Claude API (Anthropic SDK), Amazon Bedrock
+
+**Model identifiers referenced in code:** `claude-haiku-5-5`, `anthropic.claude-haiku-5-5`, `llamaindex`
+<!-- whackiest:end models -->
+
+<!-- whackiest:begin evaluation -->
+## Evaluation metrics
+
+Evaluation code lives in `bench/`.
+
+**Metrics tracked:** model calls, p50, p95
+
+**Run:** `pnpm smoke:autopilot`
+<!-- whackiest:end evaluation -->
+
+<!-- whackiest:begin commands -->
+## Commands
+
+| Command | Runs |
+|---|---|
+| `pnpm typecheck` | `pnpm -r typecheck` |
+| `pnpm test` | `pnpm -r test` |
+| `pnpm build` | `pnpm -r build` |
+| `pnpm format` | `prettier --write .` |
+| `pnpm portal` | `pnpm --filter @mcpify/portals dev` |
+| `pnpm mcp` | `pnpm --filter @mcpify/mcp-server dev` |
+| `pnpm demo` | `pnpm build:web && pnpm --parallel --filter @mcpify/api --filter @mcpify/portals --filter …` |
+| `pnpm api` | `pnpm --filter @mcpify/api dev` |
+| `pnpm build:web` | `pnpm --filter @mcpify/agent-ready build && pnpm --filter @mcpify/extension build` |
+| `pnpm tunnel` | `cloudflared tunnel --url http://localhost:4100 --http-host-header localhost:4100` |
+| `pnpm whatsapp` | `node scripts/whatsapp.mjs` |
+| `pnpm voice:up` | `pnpm --filter @mcpify/voice voice:up` |
+| `pnpm demo:all` | `pnpm build:web && pnpm --parallel --filter @mcpify/api --filter @mcpify/portals --filter …` |
+| `pnpm demo:reset` | `pnpm --filter @mcpify/api demo:reset` |
+| `pnpm smoke:autopilot` | `tsx scripts/autopilot-smoke.ts` |
+| `pnpm hooks:install` | `node tools/whackiest/commit.mjs install` |
+| `pnpm commit:suggest` | `node tools/whackiest/commit.mjs suggest` |
+| `pnpm readme:generate` | `node tools/whackiest/readme.mjs` |
+| `pnpm test:whackiest` | `node --test "tools/whackiest/test/*.test.mjs"` |
+<!-- whackiest:end commands -->
+
+<!-- whackiest:begin integrations -->
+## Integrations
+
+- **Model Context Protocol**: exposes tools to any MCP client (Claude, IDEs, agents)
+- **MCP client config**: `.mcp.json` registers the local server
+- **WebMCP**: tools registered in-page via `navigator.modelContext`
+- **Chrome extension**: Manifest V3 browser extension
+- **WhatsApp**: bot / messaging entry point
+- **ElevenLabs**: voice agent
+- **Amazon Bedrock**: Claude via AWS
+- **GitHub Actions**: `ci.yml`, `readme.yml`
+- **Webhooks**: incoming/outgoing HTTP callbacks
+<!-- whackiest:end integrations -->
+
+<!-- whackiest:begin structure -->
+## Project structure
+
+```text
+apps/
+├── api
+├── dashboard
+├── extension
+├── mcp-server
+├── portals
+├── recorder
+└── voice
+bench/
+├── real-site
+├── results
+└── src
+docs/
+├── requests
+└── team
+fixtures/
+├── cascades
+├── files
+└── tools
+infra/
+packages/
+├── agent-ready
+├── autopilot
+├── compiler
+├── contracts
+├── engine
+├── llm
+├── repair
+└── storage
+scripts/
+tools/
+└── whackiest
+```
+<!-- whackiest:end structure -->
+
 ## Team khaos
 
 | Role | Name |
@@ -149,3 +405,5 @@ Tests: `pnpm test` (Postgres must be running). Status of every part: `docs/STATU
 | Member | Sinchana Jeppu |
 | Member | Rohan N Karadigudd |
 | Member | Subhash Kashyap K H |
+
+<!-- whackiest:meta profile=487149948fcf generator=v1 · sections between whackiest:begin/end markers are regenerated; edit outside them, or delete a section's markers to own it -->

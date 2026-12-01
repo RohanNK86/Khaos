@@ -63,7 +63,7 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
               community listing stays as it is and its author earns credits.
             </p>
             {!source.mock && !me?.maintainer && community.length > 0 && (
-              <p className="mb-3 border-l-4 border-accent pl-3">
+              <p className="mb-3 border border-line bg-cream p-3">
                 {me ? (
                   <>Signed in as @{me.user.login}, who is not a Hub maintainer: ask one to add tools (HUB_MAINTAINERS).</>
                 ) : (

@@ -57,7 +57,7 @@ export default async function HubTool({ params }: { params: Promise<{ id: string
             </div>
             {l.health.detail && <p className="mt-3 text-neutral-700">Last check: {l.health.detail}{l.health.checkedAt ? ` (${formatTime(l.health.checkedAt)})` : ""}</p>}
             {l.adoptedAs && (
-              <p className="mt-3 border-l-4 border-green-600 pl-3">
+              <p className="mt-3 border border-green-300 bg-green-100 p-3">
                 <b>Adopted by the site owner ✓</b> {l.site.name} added this tool to its website as an official tool: agents see it on the main
                 MCP endpoint as <code>{officialName}</code>.
               </p>

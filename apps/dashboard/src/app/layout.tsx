@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
-import { SiteShell } from "../components/SiteHeader";
+import { SiteHeader } from "../components/SiteHeader";
 import { HUB_VIEW_HEADER, ownerDashboardUrl, type HubView } from "../lib/hub-host";
 import { requestSource } from "../lib/server";
 import "./globals.css";
@@ -23,9 +23,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en">
       <body>
-        <SiteShell view={view} ownerUrl={ownerDashboardUrl()} {...(source.mock ? { mock: { reason: source.reason } } : {})}>
-          {children}
-        </SiteShell>
+        <div className="shell">
+          <SiteHeader view={view} ownerUrl={ownerDashboardUrl()} {...(source.mock ? { mock: { reason: source.reason } } : {})} />
+          <main className="main">
+            <div className="mx-auto max-w-[1440px] px-5 py-7 sm:px-8 lg:px-10 lg:py-9">{children}</div>
+          </main>
+        </div>
       </body>
     </html>
   );

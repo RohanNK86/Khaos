@@ -34,6 +34,27 @@ const FIXED: McpTool[] = [
     inputSchema: { type: "object", properties: { receipt_id: { type: "string" } }, required: ["receipt_id"] },
     annotations: { readOnlyHint: true },
   },
+  {
+    name: "mcpify_radar",
+    description: "Entitlement Radar: which forms and schemes this person qualifies for, ranked by rupees a year (amounts are demo data; say so). " +
+      "Pass details the user gave you, keyed by concept: name, date_of_birth (YYYY-MM-DD), gender, annual_income, category, course, institution, year_of_study. " +
+      "Read the reasons out in plain words, mention near misses (verdict \"almost\") with their gap, and never invent missing details: ask the user.",
+    inputSchema: { type: "object", properties: { details: { type: "object", additionalProperties: { type: "string" } } }, required: ["details"] },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "mcpify_life_event",
+    description: "Start a life-event cascade from one sentence (e.g. \"I passed my Class 12\"): several forms in order, each prefilled from the details and the forms before it. " +
+      "Every submission still needs the person's own seal. Pass the user's sentence as text and the details they gave you (same keys as mcpify_radar). " +
+      "Never invent missing details: when the result lists missing ones, ask the user and call mcpify_cascade_status with them. dry_run=true fills everything and sends nothing.",
+    inputSchema: { type: "object", properties: { text: { type: "string" }, details: { type: "object", additionalProperties: { type: "string" } }, dry_run: { type: "boolean", default: false } }, required: ["text"] },
+  },
+  {
+    name: "mcpify_cascade_status",
+    description: "Status of a life-event cascade. Pass details (only what the user said) to fill what the cascade is missing. " +
+      "If the current form waits for a value (OTP, password) or a seal, answer that run as its result says.",
+    inputSchema: { type: "object", properties: { cascade_run_id: { type: "string" }, details: { type: "object", additionalProperties: { type: "string" } } }, required: ["cascade_run_id"] },
+  },
 ];
 
 /** Low-level MCP server: tools/list from the API catalog, every call proxied to the API run endpoints. */
@@ -98,6 +119,19 @@ export function buildMcpServer(catalog: Catalog, api: ApiClient): Server {
         return withTool(await api.getRun(String(args.run_id)));
       case "mcpify_cancel":
         return withTool(await api.cancelRun(String(args.run_id)));
+      case "mcpify_radar":
+        return radarReply(await api.radar(strings(args.details)));
+      case "mcpify_life_event": {
+        const m = await api.matchCascade(String(args.text ?? ""));
+        if (!m.cascade) return { matched: false, message: "No life event matched that sentence. Ask the user what happened in other words, or use the form tools directly." };
+        const c = await api.startCascade(m.cascade.id, strings(args.details), args.dry_run === true);
+        return cascadeReply(c.id, m.cascade.title, m.cascade.steps);
+      }
+      case "mcpify_cascade_status": {
+        const id = String(args.cascade_run_id);
+        if (Object.keys(strings(args.details)).length) await api.continueCascade(id, strings(args.details));
+        return cascadeReply(id);
+      }
       case "mcpify_verify_receipt": {
         const receipt = await api.getReceipt(String(args.receipt_id));
         const valid = await api.verifyReceipt(receipt);
@@ -115,7 +149,40 @@ export function buildMcpServer(catalog: Catalog, api: ApiClient): Server {
     return suggest(result(run, entry.tool), run, entry.tool);
   }
 
+  /** A cascade run plus the current form's result, with one sentence the agent can act on. */
+  async function cascadeReply(id: string, title?: string, steps?: { toolName: string; why: string }[]) {
+    const { runs, ...cascade } = await api.cascadeRun(id);
+    const current = runs.at(-1);
+    const run = current ? await withTool(current) : undefined;
+    const plan = steps ? ` Forms in order: ${steps.map((s, i) => `${i + 1}. ${s.toolName} (${s.why})`).join("; ")}.` : "";
+    const missing = (cascade.missing ?? []).map((k) => k.replace(/^key:/, "").replaceAll("_", " "));
+    const msg: Record<string, string> = {
+      awaiting_input: missing.length
+        ? `The next form needs: ${missing.join(", ")}. Ask the user (never invent them), then call mcpify_cascade_status with details.`
+        : `The current form is waiting for a value. ${run?.message ?? ""}`,
+      awaiting_seal: `The current form is ready to submit. ${run?.message ?? ""}`,
+      running: "Still running. Call mcpify_cascade_status in a few seconds.",
+      succeeded: "Every form in this life event is done.",
+      failed: "A form stopped safely; earlier forms keep their receipts. Nothing after the failed step was sent.",
+      cancelled: "The cascade was cancelled. Nothing further was sent.",
+    };
+    return { cascade_run: cascade, current_run: run, message: `${title ? `Life event: ${title}.` : ""}${plan} ${msg[cascade.status] ?? ""}`.trim() };
+  }
+
   return server;
+}
+
+function strings(v: unknown): Record<string, string> {
+  if (!v || typeof v !== "object") return {};
+  return Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([, x]) => x !== undefined && x !== null && String(x).trim()).map(([k, x]) => [k, String(x)]));
+}
+
+/** The radar result plus one sentence the agent can read out. */
+export function radarReply(r: Awaited<ReturnType<ApiClient["radar"]>>) {
+  const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+  const top = r.items.filter((i) => i.verdict === "eligible" || i.verdict === "almost").slice(0, 6)
+    .map((i) => `${i.title}: ${i.verdict}${i.benefitInr ? ` (${rupees(i.benefitInr)} a year)` : ""}${i.gap ? `, ${i.gap}` : ""}${i.listingOnly ? ", no MCPify tool yet" : ""}`);
+  return { ...r, message: `Unclaimed: ${rupees(r.unclaimedInr)} a year (demo data). ${top.join("; ")}. Read the reasons to the user; ask before starting any form.` };
 }
 
 function community(author?: string, previewOnly?: boolean): string {

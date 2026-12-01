@@ -23,3 +23,15 @@ test("without sealUrl from the API the default dashboard URL is used; unsealed c
   expect(plain.seal_url).toBeUndefined();
   expect(plain.message).toMatch(/Shall I go ahead/);
 });
+
+test("radar reply says the total is demo data and lists near misses with their gap", async () => {
+  const { radarReply } = await import("../src/mcp.js");
+  const r = radarReply({ unclaimedInr: 15600, almostInr: 12000, asOf: "2026-12-01T00:00:00Z", items: [
+    { toolName: "renew_bus_pass", title: "Renew bus pass", verdict: "eligible", reasons: [], missing: [], benefitInr: 3600 },
+    { toolName: "apply_scholarship", title: "Scholarship", verdict: "almost", reasons: [], missing: [], benefitInr: 12000, gap: "₹20,000 over the income limit" },
+    { toolName: "x", title: "Nope", verdict: "ineligible", reasons: [], missing: [] },
+  ] });
+  expect(r.message).toMatch(/^Unclaimed: ₹15,600 a year \(demo data\)\./);
+  expect(r.message).toMatch(/Scholarship: almost \(₹12,000 a year\), ₹20,000 over the income limit/);
+  expect(r.message).not.toMatch(/Nope/);
+});

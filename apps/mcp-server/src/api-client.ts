@@ -1,4 +1,4 @@
-import { HubMcpEntrySchema, ReceiptSchema, RunSchema, SiteSchema, ToolSchema, type HubMcpEntry, type Receipt, type Run, type Site, type Tool } from "@mcpify/contracts";
+import { CascadeRunSchema, CascadeSchema, HubMcpEntrySchema, ReceiptSchema, RunSchema, SiteSchema, ToolSchema, type HubMcpEntry, type Receipt, type Run, type Site, type Tool } from "@mcpify/contracts";
 import { z } from "zod";
 
 export interface BlockedRequest {
@@ -39,6 +39,13 @@ export class ApiClient {
   blocked = (id: string): Promise<BlockedRequest[]> =>
     this.req("GET", `/runs/${enc(id)}/blocked`, z.array(z.object({ method: z.string(), url: z.string(), at: z.string() })));
 
+  /** §19 autopilot. `details` are the person's own data: only sent to our API, never logged. */
+  radar = (details: Record<string, string>) => this.req("POST", "/radar", RadarResultSchema, { details });
+  matchCascade = (text: string) => this.req("POST", "/cascades/match", z.object({ cascade: CascadeSchema.optional(), confidence: z.number() }), { text });
+  startCascade = (id: string, details: Record<string, string>, dryRun: boolean) => this.req("POST", `/cascades/${enc(id)}/start`, CascadeRunSchema, { details, dryRun });
+  continueCascade = (id: string, details: Record<string, string>) => this.req("POST", `/cascades/runs/${enc(id)}/continue`, CascadeRunSchema, { details });
+  cascadeRun = (id: string) => this.req("GET", `/cascades/runs/${enc(id)}`, CascadeRunSchema.extend({ runs: z.array(RunSchema) }));
+
   getReceipt = (id: string): Promise<Receipt> => this.req("GET", `/receipts/${enc(id)}`, ReceiptSchema);
   verifyReceipt = async (r: Receipt): Promise<boolean> => (await this.req("POST", "/receipts/verify", z.object({ valid: z.boolean() }), r)).valid;
 
@@ -60,5 +67,17 @@ export class ApiClient {
 }
 
 const enc = encodeURIComponent;
+
+/** The parts of a RadarResult (@mcpify/autopilot) the agent reads. */
+export const RadarResultSchema = z.object({
+  unclaimedInr: z.number(),
+  almostInr: z.number(),
+  asOf: z.string(),
+  items: z.array(z.object({
+    toolName: z.string(), title: z.string(), verdict: z.string(), reasons: z.array(z.string()), missing: z.array(z.string()),
+    gap: z.string().optional(), benefitInr: z.number().optional(), benefitLabel: z.string().optional(), demoData: z.boolean().optional(),
+    listingOnly: z.boolean().optional(),
+  }).passthrough()),
+});
 
 export type { Run, Site, Tool };

@@ -417,7 +417,9 @@ Cascades live in `fixtures/cascades/*.json`; personas (synthetic) in `fixtures/p
 | POST | `/watchdog/check` | `{ toolId? }` | runs the canary now, returns `PortalHealth[]` |
 | GET | `/receipts/chain/verify` | — | `{ valid, length, brokenAt?: receiptId }` |
 
-**MCP (§12)**: `mcpify_radar { details }`, `mcpify_life_event { text, details, dry_run? }`, `mcpify_cascade_status { cascade_run_id }`. `mcpify_verify_receipt` also returns `chain: { valid, position }`.
+`GET /cascades` lists the loaded cascades. A cascade run in `awaiting_input` **with** `missing` needs those details (concept, or the raw input key for fields that are never reused, e.g. `name_on_card`) via `/cascades/runs/:id/continue`; **without** `missing`, its current run waits for a human value (password, OTP): answer that run with `/runs/:id/continue`. Required `const: true` declarations are ticked by the cascade; they appear in the preview the person seals.
+
+**MCP (§12)**: `mcpify_radar { details }`, `mcpify_life_event { text, details, dry_run? }`, `mcpify_cascade_status { cascade_run_id, details? }` (details fill what the cascade is missing). `mcpify_verify_receipt` also returns `chain: { valid, position }`.
 
 **Env**: `HUMAN_SEAL=1` (on in `pnpm demo`), `HUMAN_SEAL_FALLBACK=code`, `SEAL_RP_ID` (default `localhost`), `SEAL_ORIGIN` (default `http://localhost:3000`), `DASHBOARD_URL` (default `http://localhost:3000`), `WATCHDOG_INTERVAL_MS` (default 60000, 0 = off), `WATCHDOG_REAL_SITES=1`.
 

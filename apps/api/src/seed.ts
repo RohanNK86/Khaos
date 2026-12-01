@@ -1,7 +1,8 @@
 import { pathToFileURL } from "node:url";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { SiteSchema, ToolSchema, type Site, type Tool } from "@mcpify/contracts";
+import { CascadeSchema, SiteSchema, ToolSchema, type Cascade, type Site, type Tool } from "@mcpify/contracts";
+import { parseSchemes, type SchemeListing } from "@mcpify/autopilot";
 import { openDb } from "./db/client.js";
 import { loadEnv, p } from "./paths.js";
 import { Store } from "./store.js";
@@ -23,6 +24,26 @@ export function loadFixtures(rewrite: (raw: string) => string = (s) => s, root =
     else console.error(`[seed] skipping invalid tool ${f}: ${parsed.error.issues[0]?.message}`);
   }
   return { sites, tools };
+}
+
+export interface AutopilotFixtures {
+  cascades: Cascade[];
+  /** Listing-only schemes for the Radar (demo data). */
+  schemes: SchemeListing[];
+}
+
+/** fixtures/cascades/*.json (validated with CascadeSchema) and fixtures/schemes.json. */
+export function loadAutopilotFixtures(root = p("fixtures")): AutopilotFixtures {
+  const dir = join(root, "cascades");
+  const cascades = (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")) : []).flatMap((f) => {
+    const parsed = CascadeSchema.safeParse(JSON.parse(readFileSync(join(dir, f), "utf8")));
+    if (parsed.success) return [parsed.data];
+    console.error(`[seed] skipping invalid cascade ${f}: ${parsed.error.issues[0]?.message}`);
+    return [];
+  });
+  const schemesFile = join(root, "schemes.json");
+  const schemes = existsSync(schemesFile) ? parseSchemes(JSON.parse(readFileSync(schemesFile, "utf8"))) : [];
+  return { cascades, schemes };
 }
 
 /** Idempotent: upsert sites by id and tool versions by (id, version); stored tool statuses are kept. */

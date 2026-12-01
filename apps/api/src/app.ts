@@ -8,7 +8,9 @@ import { installErrorHandling } from "./http.js";
 import { HubService } from "./hub/service.js";
 import { HubStore } from "./hub/store.js";
 import { DATA, p } from "./paths.js";
+import { CascadeManager } from "./cascades.js";
 import { agentRoutes } from "./routes/agent.js";
+import { autopilotRoutes } from "./routes/autopilot.js";
 import { blobRoutes } from "./routes/blobs.js";
 import { hubRoutes } from "./routes/hub.js";
 import { receiptRoutes } from "./routes/receipts.js";
@@ -22,7 +24,7 @@ import { setRepairHandler } from "./runs/repair-hook.js";
 import { createSelfRepairHandler } from "./runs/self-repair.js";
 import { PgSealRepo } from "./seal/pg-repo.js";
 import { SealService, sealConfigFromEnv, type SealConfig } from "./seal/service.js";
-import { seedIfEmpty, type Fixtures } from "./seed.js";
+import { loadAutopilotFixtures, seedIfEmpty, type AutopilotFixtures, type Fixtures } from "./seed.js";
 import { Store } from "./store.js";
 
 export interface ApiOptions {
@@ -42,6 +44,8 @@ export interface ApiOptions {
   hubAutoCheck?: boolean;
   /** Human Seal settings (default: from env HUMAN_SEAL, HUMAN_SEAL_FALLBACK, SEAL_RP_ID, SEAL_ORIGIN, DASHBOARD_URL). */
   seal?: Partial<SealConfig>;
+  /** Cascades and listing-only schemes (default: fixtures/cascades, fixtures/schemes.json). */
+  autopilot?: () => AutopilotFixtures;
 }
 
 export interface Api {
@@ -58,6 +62,7 @@ export async function buildApp(ctx: Ctx, opts: Pick<ApiOptions, "logger" | "mcpi
   registryRoutes(app, ctx);
   runRoutes(app, ctx);
   sealRoutes(app, ctx);
+  autopilotRoutes(app, ctx);
   receiptRoutes(app, ctx);
   repairRoutes(app, ctx);
   await blobRoutes(app, ctx);
@@ -78,7 +83,9 @@ export async function createApi(opts: ApiOptions = {}): Promise<Api> {
   const seal = new SealService({ ...sealConfigFromEnv(), ...opts.seal }, new PgSealRepo(handle.db));
   const runs = new RunManager({ store, blobs, signer, headless, showActions: opts.showActions, humanSeal: seal.config.enabled, sealUrl: (id) => seal.sealUrl(id) });
   const hub = new HubStore(handle.db);
-  const ctx: Ctx = { store, blobs, signer, runs, hub, hubService: new HubService(store, hub, runs, opts.hubAutoCheck ?? true), seal };
+  const auto = (opts.autopilot ?? (() => loadAutopilotFixtures()))();
+  const cascades = new CascadeManager({ store, runs, cascades: auto.cascades });
+  const ctx: Ctx = { store, blobs, signer, runs, hub, hubService: new HubService(store, hub, runs, opts.hubAutoCheck ?? true), seal, cascades, schemes: auto.schemes };
   if (opts.selfRepair ?? process.env.MCPIFY_SELF_REPAIR !== "0") setRepairHandler(createSelfRepairHandler(store, blobs));
   const app = await buildApp(ctx, opts);
   return {

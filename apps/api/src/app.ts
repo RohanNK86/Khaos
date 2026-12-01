@@ -5,11 +5,13 @@ import { FsBlobStore, LocalEd25519Signer, type BlobStore, type Signer } from "@m
 import type { Ctx } from "./context.js";
 import { openDb } from "./db/client.js";
 import { installErrorHandling } from "./http.js";
+import { QaService } from "./hub/qa.js";
 import { HubService } from "./hub/service.js";
 import { HubStore } from "./hub/store.js";
 import { DATA, p } from "./paths.js";
 import { agentRoutes } from "./routes/agent.js";
 import { blobRoutes } from "./routes/blobs.js";
+import { helpRoutes } from "./routes/help.js";
 import { hubRoutes } from "./routes/hub.js";
 import { receiptRoutes } from "./routes/receipts.js";
 import { registryRoutes } from "./routes/registry.js";
@@ -37,6 +39,8 @@ export interface ApiOptions {
   selfRepair?: boolean;
   /** Hub: start a health check right after publish/fix (default on; tests call it themselves). */
   hubAutoCheck?: boolean;
+  /** Hub explainer videos: scene length factor (tests use a small value). */
+  explainerSpeed?: number;
 }
 
 export interface Api {
@@ -57,6 +61,7 @@ export async function buildApp(ctx: Ctx, opts: Pick<ApiOptions, "logger" | "mcpi
   await blobRoutes(app, ctx);
   hubRoutes(app, ctx);
   agentRoutes(app);
+  helpRoutes(app);
   staticRoutes(app, opts.mcpifyJsPath);
   return app;
 }
@@ -71,7 +76,9 @@ export async function createApi(opts: ApiOptions = {}): Promise<Api> {
   const headless = opts.headless ?? process.env.HEADLESS === "1";
   const runs = new RunManager({ store, blobs, signer, headless, showActions: opts.showActions });
   const hub = new HubStore(handle.db);
-  const ctx: Ctx = { store, blobs, signer, runs, hub, hubService: new HubService(store, hub, runs, opts.hubAutoCheck ?? true) };
+  const ctx: Ctx = { store, blobs, signer, runs, hub, hubService: new HubService(store, hub, runs, opts.hubAutoCheck ?? true),
+    qa: new QaService(store, hub, blobs, opts.explainerSpeed ?? 1),
+  };
   if (opts.selfRepair ?? process.env.MCPIFY_SELF_REPAIR !== "0") setRepairHandler(createSelfRepairHandler(store, blobs));
   const app = await buildApp(ctx, opts);
   return {

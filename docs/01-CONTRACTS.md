@@ -368,3 +368,26 @@ Helpers in `packages/contracts/src/similar.ts`:
 **MCP (§12):** after a `succeeded` or `dry_run_complete` run, `ToolCallResult.suggestions?: { tool, title, reuses, still_needed }[]` (official tools of the same endpoint) and the message tells the agent to offer them and only start one if the user says yes.
 
 **Extension saved details (user's device only):** opt-in after a finished run ("Save these details for next time?"), only `profileValues`. Stored in `chrome.storage.local` under `mcpify_vault` as AES-GCM-256 ciphertext; key from a 4–8 digit PIN via PBKDF2-SHA-256 (210k iterations). The PIN and key are never stored; the unlocked key lives only in the open side panel. Forms are pre-filled from it (marked "✓ from your details"), the user can forget single details or delete all in Settings. Saved details are never sent to the API, the LLM (chat) or reported runs.
+
+## 19. Hub Q&A + AI explainer videos (v1.5, 1 Dec)
+Types in `packages/contracts/src/hub.ts`: `HubQuestion` (`kind: question | tutorial`, `stars`, `wants` = "I need this too", `votes` = stars + wants, `answers`, `acceptedAnswerId?`, `upNext`, `explainer?`), `HubAnswer`, `HubThread { question, answers }`, `HubExplainer { status: generating | ready | failed, scriptBy: ai | template, scenes[{ title, narration, bullets }], videoBlobId?, durationSec? }`, `QuestionBodySchema`, `AnswerBodySchema`, `explainerSceneSeconds(scene)` (4–14 s, reading pace; the video and the player use the same timing).
+Credits: `answerAccepted` 15 (asker accepts; moves if another answer is accepted later), `answerStar` 2 (removed on unstar). No self-votes, no self-stars.
+**Up next:** the most-voted question with at least `HUB_EXPLAINER_MIN_VOTES` (3) votes and no ready/running explainer (oldest wins ties). A maintainer starts the video; it needs ≥1 answer or a linked tool.
+**Video:** script by Claude Haiku (`@mcpify/llm`, personal identifiers redacted with `redactPersonal`) or, without a model, a template from the question, the tool's inputs/steps and the best answers; scenes are played in a 1280×720 page and recorded by Playwright (headless) into a `.webm` stored in the blob store. Recording is real time (a 90 s video takes about 90 s), one at a time. Captions are burned in; the dashboard player can read each scene aloud with the browser's speech synthesis.
+
+| Method | Path | Body → Response |
+|---|---|---|
+| GET | `/hub/questions?q=&sort=top\|new\|unanswered&kind=&toolId=` | → `HubQuestion[]` (top: up next first, then votes) |
+| POST | `/hub/questions` | `QuestionBody` → `HubThread` |
+| GET | `/hub/questions/:id` | → `HubThread` (answers: accepted, then most starred, then oldest) |
+| POST | `/hub/questions/:id/answers` | `{ body }` → `HubThread` |
+| POST | `/hub/questions/:id/vote` | `{ kind: star\|want, on }` → `HubThread` |
+| POST | `/hub/questions/:id/explainer` | maintainer → `HubThread` (status `generating`; poll the thread) |
+| POST | `/hub/answers/:id/star` · `/accept` | `{ on }` · asker or maintainer → `HubThread` |
+
+DB: `hub_questions`, `hub_answers`, `hub_votes (user_id, target_id, kind)` (migration `0002_qa`).
+
+## 20. "Ask about this site" + FAQ in the extension (v1.5, 1 Dec)
+`packages/contracts/src/site-help.ts`: `SiteHelpPassage { id, source: page | tool, title?, text }`, `SiteHelpAskBody { origin, question, passages (1–12) }`, `SiteHelpAnswer { answer, sources, grounded }`.
+The side panel (Tools tab) reads the page's visible text through the content script, splits it into passages, adds facts from the site's tools (what you need, documents, login/OTP/CAPTCHA, outputs, steps) and runs a local keyword search (`apps/extension/src/site-help.ts`). It sends the question and the best matches to `POST /help/ask` (rate limited, 20/min); the API answers with one Claude Haiku call **only from those passages** (emails, phone, Aadhaar-like and PAN numbers redacted; other numbers kept). Without a model (503) or without the API, the panel shows the best matching sentences instead. Form values and saved details are never sent.
+The FAQ at the bottom is built without a model from the tools and from question lines the page itself has ("Who can apply?" + the text after it).

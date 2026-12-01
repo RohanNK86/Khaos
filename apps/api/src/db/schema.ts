@@ -1,5 +1,5 @@
 import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
-import type { HubHealth, Recording, RepairProposal, Receipt, Run, Tool } from "@mcpify/contracts";
+import type { HubExplainer, HubHealth, Recording, RepairProposal, Receipt, Run, Tool } from "@mcpify/contracts";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "string" });
 
@@ -147,4 +147,38 @@ export const hubCredits = pgTable(
     at: ts("at").notNull().defaultNow(),
   },
   (t) => [index("hub_credits_user_idx").on(t.userId)],
+);
+
+// ── Hub Q&A + AI explainers (01-CONTRACTS §19) ──────────────────────────────
+export const hubQuestions = pgTable("hub_questions", {
+  id: text("id").primaryKey(),
+  kind: text("kind").$type<"question" | "tutorial">().notNull(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  authorId: text("author_id").notNull(),
+  toolId: text("tool_id"),
+  siteUrl: text("site_url"),
+  tags: jsonb("tags").$type<string[]>().notNull(),
+  acceptedAnswerId: text("accepted_answer_id"),
+  explainer: jsonb("explainer").$type<HubExplainer>(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const hubAnswers = pgTable(
+  "hub_answers",
+  {
+    id: text("id").primaryKey(),
+    questionId: text("question_id").notNull(),
+    authorId: text("author_id").notNull(),
+    body: text("body").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("hub_answers_question_idx").on(t.questionId)],
+);
+
+/** Votes on questions ("star", "want" = I need this too) and answers ("star"). */
+export const hubVotes = pgTable(
+  "hub_votes",
+  { userId: text("user_id").notNull(), targetId: text("target_id").notNull(), kind: text("kind").$type<"star" | "want">().notNull() },
+  (t) => [primaryKey({ columns: [t.userId, t.targetId, t.kind] }), index("hub_votes_target_idx").on(t.targetId)],
 );

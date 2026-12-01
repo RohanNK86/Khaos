@@ -3,7 +3,7 @@
 declare const __MCPIFY_EXTRA_DEMO_ORIGINS__: string[] | undefined;
 
 export const DEMO_ORIGINS: readonly string[] = [
-  "http://localhost:5101", "http://localhost:5102", "http://localhost:5103",
+  "http://localhost:5101", "http://localhost:5102", "http://localhost:5103", "http://localhost:5104",
   // Test builds and deployed demo portals (build.mjs `extraDemoOrigins`, env MCPIFY_DEMO_ORIGINS); empty by default.
   ...(typeof __MCPIFY_EXTRA_DEMO_ORIGINS__ !== "undefined" ? __MCPIFY_EXTRA_DEMO_ORIGINS__ : []),
 ];

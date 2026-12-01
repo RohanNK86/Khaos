@@ -16,11 +16,12 @@ const LOCAL_PORTALS = [
   ["http://localhost:5101", "PORTAL_SCHOLARSHIP_URL"],
   ["http://localhost:5102", "PORTAL_FEES_URL"],
   ["http://localhost:5103", "PORTAL_BUSPASS_URL"],
+  ["http://localhost:5104", "PORTAL_SHOP_URL"],
 ] as const;
 
 /**
  * Deployed demo portals: the fixtures say http://localhost:5101-5103; PORTAL_SCHOLARSHIP_URL / PORTAL_FEES_URL /
- * PORTAL_BUSPASS_URL (e.g. https://scholarship.example.xyz) replace them. Unset (laptops) = unchanged.
+ * PORTAL_BUSPASS_URL / PORTAL_SHOP_URL (e.g. https://scholarship.example.xyz) replace them. Unset (laptops) = unchanged.
  */
 export function portalUrlRewrite(env: NodeJS.ProcessEnv = process.env): (raw: string) => string {
   const map = LOCAL_PORTALS.flatMap(([local, key]) => (env[key] ? [[local, env[key]!.replace(/\/+$/, "")] as const] : []));

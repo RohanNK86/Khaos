@@ -1,5 +1,5 @@
 /**
- * Validates the Portal 2/3 golden tools and runs them with the real engine against the portals.
+ * Validates the Portal 2/3/4 golden tools and runs them with the real engine against the portals.
  * @mcpify/engine is not a dependency of @mcpify/portals (the engine already dev-depends on portals),
  * so the engine is imported by relative path.
  */
@@ -11,12 +11,12 @@ import { chromium, type Browser, type BrowserContext } from "playwright";
 import { SiteSchema, ToolSchema, type Need, type Tool } from "@mcpify/contracts";
 import { runTool, type RunHooks } from "../../../packages/engine/src/index.js";
 import { createPlaywrightDriver } from "../../../packages/engine/src/playwright.js";
-import { createBusPassPortal, createFeesPortal } from "../src/index.js";
+import { createBusPassPortal, createFeesPortal, createShopPortal } from "../src/index.js";
 import { FILES, lab, listen, otpOf, TOKEN, TOOLS } from "./helpers.js";
 
 /** Values only a human would give; the hooks answer with these. */
 const HUMAN = { password: "demo@123", card_number: "4111 1111 1111 1111", card_expiry: "12/30", card_cvv: "123" } as const;
-const TOOL_FILES = ["fees.check_dues.v1.json", "fees.pay_semester_fee.v1.json", "buspass.renew_bus_pass.v1.json"];
+const TOOL_FILES = ["fees.check_dues.v1.json", "fees.pay_semester_fee.v1.json", "buspass.renew_bus_pass.v1.json", "shop.track_order.v1.json", "shop.return_item.v1.json"];
 
 let browser: Browser;
 beforeAll(async () => { browser = await chromium.launch(); });
@@ -52,7 +52,7 @@ test("golden tools and sites validate against the contracts", async () => {
   }
   const sites = JSON.parse(await readFile(new URL("../sites.json", TOOLS), "utf8")) as unknown[];
   const slugs = sites.map((s) => SiteSchema.parse(s).slug);
-  expect(slugs).toEqual(expect.arrayContaining(["scholarship", "fees", "buspass"]));
+  expect(slugs).toEqual(expect.arrayContaining(["scholarship", "fees", "buspass", "shop"]));
 });
 
 function withPortal(make: () => Express) {
@@ -123,5 +123,54 @@ describe("Portal 3 (buspass)", () => {
     expect(h.asked).toEqual(["confirm:send_otp", "input:otp", "confirm:submit_renewal"]);
     expect((await lab<{ renewals: unknown[] }>(p.base, "state")).renewals).toHaveLength(1);
     await ctx.close();
+  }, 60_000);
+});
+
+describe("Portal 4 (shop, a non-government store)", () => {
+  const p = withPortal(createShopPortal);
+  const order = { order_id: "DB-ORD-100245", mobile: "9876543210" };
+  const nextYear = `${new Date().getFullYear() + 1}-01-15`;
+
+  test("track_order reads the order status without pausing", async () => {
+    const ctx = await browser.newContext();
+    const h = hooks(p.base, ctx);
+    const run = await runTool(await loadTool("shop.track_order.v1.json", "http://localhost:5104", p.base), order, createPlaywrightDriver(await ctx.newPage()), h, { dryRun: false, mode: "owner" });
+    expect(run.status).toBe("succeeded");
+    expect(run.outputs.order_status).toBe("Delivered on 2026-11-24");
+    expect(h.asked).toEqual([]);
+    await ctx.close();
+  }, 60_000);
+
+  test("return_item asks before the OTP and the submit, then returns the return id; tracking shows the return", async () => {
+    await fetch(`${p.base}/__lab/reset`, { method: "POST", headers: TOKEN });
+    const ctx = await browser.newContext();
+    const h = hooks(p.base, ctx);
+    const inputs = { ...order, item: "Steel water bottle, 1 litre", reason: "Damaged item", pickup_date: nextYear, refund_method: "Store credit" };
+    const run = await runTool(await loadTool("shop.return_item.v1.json", "http://localhost:5104", p.base), inputs, createPlaywrightDriver(await ctx.newPage()), h, { dryRun: false, mode: "owner" });
+    expect(run.trace.find((t) => t.status === "failed")?.error).toBeUndefined();
+    expect(run.status).toBe("succeeded");
+    expect(run.outputs.return_id).toMatch(/^DB-RET-2026-\d{6}$/);
+    expect(run.outputs.refund_amount).toBe("Rs. 349.00");
+    expect(h.asked).toEqual(["confirm:send_otp", "input:otp", "confirm:submit_return"]);
+    expect((await lab<{ returns: unknown[] }>(p.base, "state")).returns).toHaveLength(1);
+    const tracked = await runTool(await loadTool("shop.track_order.v1.json", "http://localhost:5104", p.base), order, createPlaywrightDriver(await ctx.newPage()), hooks(p.base, ctx), { dryRun: false, mode: "owner" });
+    expect(tracked.outputs.order_status).toContain(`Return ${run.outputs.return_id}: Pickup scheduled`);
+    await ctx.close();
+  }, 60_000);
+
+  test("orders that are not delivered or outside the return window cannot be returned", async () => {
+    const page = await (await browser.newContext()).newPage();
+    for (const [orderId, mobile, msg] of [
+      ["DB-ORD-100311", "9876501234", "not been delivered yet"],
+      ["DB-ORD-100377", "9988776655", "return window for this order has closed"],
+      ["DB-ORD-100245", "9999999999", "No order found"],
+    ] as const) {
+      await page.goto(`${p.base}/return/1`);
+      await page.fill("#txtOrderId", orderId);
+      await page.fill("#txtMobile", mobile);
+      await page.click("#btnNext1");
+      expect(await page.textContent("#lblFind_err")).toContain(msg);
+    }
+    await page.context().close();
   }, 60_000);
 });

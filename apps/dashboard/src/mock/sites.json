@@ -19,5 +19,12 @@
     "slug": "buspass",
     "name": "Student Bus Pass Portal (DEMO)",
     "mode": "user_only"
+  },
+  {
+    "id": "site-shop",
+    "origin": "http://localhost:5104",
+    "slug": "shop",
+    "name": "Demo Bazaar Online Store (DEMO)",
+    "mode": "owner"
   }
 ]

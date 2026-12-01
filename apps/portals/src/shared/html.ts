@@ -42,16 +42,21 @@ const navLink = ([href, text]: [string, string]) =>
 export function page(opts: {
   portalName: string; tagline: string; title: string; body: string; head?: string; extraHead?: string;
   nav?: [string, string][]; footer?: string;
+  /** Extra markup at the very end of <body> (e.g. a floating widget). */
+  tail?: string;
+  /** The red demo banner's text (default: the government-portal wording). */
+  banner?: string;
 }): string {
   return `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN">
 <html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 <title>${esc(opts.title)} :: ${esc(opts.portalName)}</title>
 <style>${LEGACY_CSS}</style>${opts.extraHead ?? ""}</head>
 <body>
-<div class="demo-banner" id="demoBanner">DEMO PORTAL: not a real government website. Built for MCPify testing.</div>
+<div class="demo-banner" id="demoBanner">${esc(opts.banner ?? "DEMO PORTAL: not a real government website. Built for MCPify testing.")}</div>
 <div class="hdr"><h1>${esc(opts.portalName)}</h1><small>${esc(opts.tagline)}</small></div>
 <div class="nav">${(opts.nav ?? SCHOLARSHIP_NAV).map(navLink).join("")}</div>
 <div class="wrap">${opts.body}</div>
 <div class="foot">Best viewed in Internet Explorer 8.0 at 1024 x 768 resolution. &copy; 2026 ${esc(opts.footer ?? "Demo Department (fictional)")}.</div>
+${opts.tail ?? ""}
 </body></html>`;
 }

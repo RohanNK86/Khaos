@@ -1,0 +1,345 @@
+{
+  "id": "5c1a0b6e-0000-4000-8000-000000000006",
+  "siteId": "site-shop",
+  "name": "track_order",
+  "title": "Track my order",
+  "description": "Look up an order on the Demo Bazaar Online Store (DEMO, a fictional shop) with the order ID and the mobile number it was placed with. Read-only: nothing is submitted, no pauses. Returns order_status (delivery status, and any return in progress).",
+  "version": 1,
+  "status": "approved",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "order_id": {
+        "type": "string",
+        "pattern": "^DB-ORD-\\d{6}$",
+        "title": "Order ID",
+        "description": "From the order e-mail, e.g. DB-ORD-100245"
+      },
+      "mobile": {
+        "type": "string",
+        "pattern": "^\\d{10}$",
+        "title": "Mobile number",
+        "description": "The 10-digit mobile number the order was placed with"
+      }
+    },
+    "required": [
+      "order_id",
+      "mobile"
+    ],
+    "additionalProperties": false
+  },
+  "outputs": [
+    "order_status"
+  ],
+  "startUrl": "http://localhost:5104/track",
+  "steps": [
+    {
+      "id": "open_tracking_page",
+      "intent": "Open the order tracking page",
+      "action": {
+        "type": "navigate",
+        "url": "http://localhost:5104/track"
+      },
+      "locators": [],
+      "pre": [],
+      "post": [
+        {
+          "kind": "urlMatches",
+          "pattern": "/track$"
+        },
+        {
+          "kind": "textPresent",
+          "text": "Track Your Order"
+        }
+      ],
+      "risk": "read",
+      "repair": "auto"
+    },
+    {
+      "id": "enter_order_id",
+      "intent": "Fill the order ID",
+      "action": {
+        "type": "fill",
+        "param": "order_id"
+      },
+      "locators": [
+        {
+          "kind": "testid",
+          "value": "order_id"
+        },
+        {
+          "kind": "id",
+          "value": "txtTrackOrderId"
+        },
+        {
+          "kind": "name",
+          "value": "orderId"
+        },
+        {
+          "kind": "label",
+          "value": "Order ID"
+        }
+      ],
+      "pre": [
+        {
+          "kind": "visible",
+          "locators": [
+            {
+              "kind": "testid",
+              "value": "order_id"
+            },
+            {
+              "kind": "id",
+              "value": "txtTrackOrderId"
+            },
+            {
+              "kind": "name",
+              "value": "orderId"
+            },
+            {
+              "kind": "label",
+              "value": "Order ID"
+            }
+          ]
+        }
+      ],
+      "post": [
+        {
+          "kind": "valueEquals",
+          "locators": [
+            {
+              "kind": "testid",
+              "value": "order_id"
+            },
+            {
+              "kind": "id",
+              "value": "txtTrackOrderId"
+            },
+            {
+              "kind": "name",
+              "value": "orderId"
+            },
+            {
+              "kind": "label",
+              "value": "Order ID"
+            }
+          ],
+          "param": "order_id"
+        },
+        {
+          "kind": "noErrorNear",
+          "locators": [
+            {
+              "kind": "testid",
+              "value": "order_id"
+            },
+            {
+              "kind": "id",
+              "value": "txtTrackOrderId"
+            },
+            {
+              "kind": "name",
+              "value": "orderId"
+            },
+            {
+              "kind": "label",
+              "value": "Order ID"
+            }
+          ]
+        }
+      ],
+      "risk": "fill",
+      "repair": "auto"
+    },
+    {
+      "id": "enter_mobile",
+      "intent": "Fill the mobile number the order was placed with",
+      "action": {
+        "type": "fill",
+        "param": "mobile"
+      },
+      "locators": [
+        {
+          "kind": "testid",
+          "value": "mobile"
+        },
+        {
+          "kind": "id",
+          "value": "txtTrackMobile"
+        },
+        {
+          "kind": "name",
+          "value": "mobile"
+        },
+        {
+          "kind": "label",
+          "value": "Mobile Number"
+        }
+      ],
+      "pre": [
+        {
+          "kind": "visible",
+          "locators": [
+            {
+              "kind": "testid",
+              "value": "mobile"
+            },
+            {
+              "kind": "id",
+              "value": "txtTrackMobile"
+            },
+            {
+              "kind": "name",
+              "value": "mobile"
+            },
+            {
+              "kind": "label",
+              "value": "Mobile Number"
+            }
+          ]
+        }
+      ],
+      "post": [
+        {
+          "kind": "valueEquals",
+          "locators": [
+            {
+              "kind": "testid",
+              "value": "mobile"
+            },
+            {
+              "kind": "id",
+              "value": "txtTrackMobile"
+            },
+            {
+              "kind": "name",
+              "value": "mobile"
+            },
+            {
+              "kind": "label",
+              "value": "Mobile Number"
+            }
+          ],
+          "param": "mobile"
+        },
+        {
+          "kind": "noErrorNear",
+          "locators": [
+            {
+              "kind": "testid",
+              "value": "mobile"
+            },
+            {
+              "kind": "id",
+              "value": "txtTrackMobile"
+            },
+            {
+              "kind": "name",
+              "value": "mobile"
+            },
+            {
+              "kind": "label",
+              "value": "Mobile Number"
+            }
+          ]
+        }
+      ],
+      "risk": "fill",
+      "repair": "auto"
+    },
+    {
+      "id": "track",
+      "intent": "Look up the order",
+      "action": {
+        "type": "click"
+      },
+      "locators": [
+        {
+          "kind": "testid",
+          "value": "track"
+        },
+        {
+          "kind": "id",
+          "value": "btnTrack"
+        },
+        {
+          "kind": "role",
+          "role": "button",
+          "name": "Track Order"
+        },
+        {
+          "kind": "text",
+          "value": "Track Order"
+        }
+      ],
+      "pre": [
+        {
+          "kind": "visible",
+          "locators": [
+            {
+              "kind": "testid",
+              "value": "track"
+            },
+            {
+              "kind": "id",
+              "value": "btnTrack"
+            },
+            {
+              "kind": "role",
+              "role": "button",
+              "name": "Track Order"
+            },
+            {
+              "kind": "text",
+              "value": "Track Order"
+            }
+          ]
+        }
+      ],
+      "post": [
+        {
+          "kind": "visible",
+          "locators": [
+            {
+              "kind": "id",
+              "value": "lblOrderStatus"
+            }
+          ]
+        }
+      ],
+      "risk": "read",
+      "repair": "auto",
+      "timeoutMs": 15000
+    },
+    {
+      "id": "read_order_status",
+      "intent": "Read the order status",
+      "action": {
+        "type": "extract"
+      },
+      "locators": [
+        {
+          "kind": "id",
+          "value": "lblOrderStatus"
+        }
+      ],
+      "pre": [],
+      "post": [
+        {
+          "kind": "extract",
+          "locators": [
+            {
+              "kind": "id",
+              "value": "lblOrderStatus"
+            }
+          ],
+          "as": "order_status"
+        }
+      ],
+      "risk": "read",
+      "repair": "auto"
+    }
+  ],
+  "createdAt": "2026-12-01T00:00:00.000Z",
+  "updatedAt": "2026-12-01T00:00:00.000Z"
+}

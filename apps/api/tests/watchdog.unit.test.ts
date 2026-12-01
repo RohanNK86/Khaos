@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { SiteSchema, ToolSchema, type Site } from "@mcpify/contracts";
-import { createBusPassPortal, createFeesPortal, createScholarshipPortal } from "@mcpify/portals";
+import { createBusPassPortal, createFeesPortal, createScholarshipPortal, createShopPortal } from "@mcpify/portals";
 import { FsBlobStore, LocalEd25519Signer } from "@mcpify/storage";
 import { setRepairHandler } from "../src/runs/repair-hook.js";
 import { RunManager } from "../src/runs/run-manager.js";
@@ -16,13 +16,13 @@ import { MemoryStore } from "./memory-store.js";
 
 process.env.LLM_DISABLED = "1";
 const FIX = new URL("../../../fixtures/", import.meta.url);
-const ORIGINS = ["http://localhost:5101", "http://localhost:5102", "http://localhost:5103"];
+const ORIGINS = ["http://localhost:5101", "http://localhost:5102", "http://localhost:5103", "http://localhost:5104"];
 const TOKEN = { "x-lab-token": "changeme", "content-type": "application/json" };
 let servers: Server[] = [], bases: string[] = [];
 let runs: RunManager, watchdog: Watchdog, store: MemoryStore;
 
 beforeAll(() => {
-  servers = [createScholarshipPortal(), createFeesPortal(), createBusPassPortal()].map((app) => app.listen(0));
+  servers = [createScholarshipPortal(), createFeesPortal(), createBusPassPortal(), createShopPortal()].map((app) => app.listen(0));
   bases = servers.map((s) => { const a = s.address(); return `http://localhost:${typeof a === "object" && a ? a.port : 0}`; });
   const read = (f: string) => JSON.parse(ORIGINS.reduce((r, o, i) => r.replaceAll(o, bases[i]!), readFileSync(new URL(f, FIX), "utf8"))) as unknown;
   const tools = readdirSync(new URL("tools/", FIX)).filter((f) => f.endsWith(".json")).map((f) => ToolSchema.parse(read(`tools/${f}`)));
@@ -40,10 +40,11 @@ const mutate = (enable: string[]) => fetch(`${bases[0]}/__lab/mutations`, { meth
 const scholarship = (board: Awaited<ReturnType<Watchdog["list"]>>) => board.find((h) => h.toolName === "apply_scholarship")!;
 
 test("before any check every tile is unknown; a clean check is green everywhere (nothing sent)", async () => {
-  expect((await watchdog.list()).map((h) => h.status)).toEqual(["unknown", "unknown", "unknown", "unknown", "unknown"]);
+  expect((await watchdog.list()).map((h) => h.status)).toEqual(Array(7).fill("unknown"));
   const board = await watchdog.check();
   expect(Object.fromEntries(board.map((h) => [h.toolName, h.status]))).toEqual({
     apply_scholarship: "green", check_application_status: "green", check_dues: "green", pay_semester_fee: "green", renew_bus_pass: "green",
+    track_order: "green", return_item: "green",
   });
   expect(scholarship(board).note).toMatch(/^All \d+ steps passed in [\d.]+ s; nothing was sent\.$/);
   expect(board.find((h) => h.toolName === "check_dues")!.note).toMatch(/only a person can do/);

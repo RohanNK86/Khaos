@@ -2,7 +2,8 @@
  * pnpm voice:up — one command for voice testing:
  *  1. opens a temporary public HTTPS tunnel to the local MCP server (:4100) with project-local cloudflared,
  *  2. registers that URL with ElevenLabs as a fresh MCP server (removes the previous MCPify one),
- *  3. creates the "MCPify Sahayak" agent the first time (saves ELEVENLABS_AGENT_ID in .env), else points it at the new server,
+ *  3. creates the "MCPify Sahayak" agent the first time (saves ELEVENLABS_AGENT_ID in .env), else points it at the new server
+ *     and updates its instructions and greeting from agent-config.json,
  *  4. keeps the tunnel open until Ctrl+C.
  * Nothing here spends voice characters; only talking to the agent does. Start `pnpm demo` first.
  */
@@ -10,7 +11,7 @@ import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
-import { ElevenLabs } from "./elevenlabs.js";
+import { ElevenLabs, type AgentConfig } from "./elevenlabs.js";
 
 const ROOT = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const ENV = resolve(ROOT, ".env");
@@ -97,8 +98,9 @@ async function main() {
     setEnv("ELEVENLABS_AGENT_ID", agentId);
     console.log(`[voice] created agent "MCPify Sahayak" ${agentId} (saved to .env)`);
   } else {
-    await el.setAgentMcpServers(agentId, [server.id]);
-    console.log(`[voice] agent ${agentId} now uses the new MCP server`);
+    const config = JSON.parse(readFileSync(resolve(ROOT, "apps/voice/agent-config.json"), "utf8")) as AgentConfig;
+    await el.updateAgent(agentId, config, [server.id]);
+    console.log(`[voice] agent ${agentId} now uses the new MCP server, with the latest instructions and greeting`);
   }
   setEnv("PUBLIC_MCP_URL", mcpUrl);
   for (const s of old) console.log(`[voice] old registration ${s.id}: ${(await el.deleteMcpServer(s.id)) ? "removed" : "left (remove it in the dashboard if you like)"}`);

@@ -74,7 +74,8 @@ export function createMcpHttpApp(opts: McpHttpOptions = {}) {
       fail(res, e);
     }
   });
-  app.get("/", (_req, res) => { res.type("html").send(LIVE_PAGE); });
+  const livePage = LIVE_PAGE.replace("__DASHBOARD_URL__", JSON.stringify((process.env.DASHBOARD_URL || "http://localhost:3000").replace(/\/+$/, "")).replace(/</g, "\\u003c"));
+  app.get("/", (_req, res) => { res.type("html").send(livePage); });
   app.get("/api/runs", async (_req, res) => {
     try {
       res.json(await Promise.all((await api.listRuns(20)).map((r) => liveView(r))));

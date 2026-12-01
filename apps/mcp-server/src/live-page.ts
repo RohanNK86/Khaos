@@ -1,4 +1,5 @@
 /** Live run view served at GET / (stands in for the dashboard during the demo). */
+/** The live runs page; `__DASHBOARD_URL__` is replaced with the dashboard origin (seal links) when served. */
 export const LIVE_PAGE = String.raw`<!doctype html><html><head><meta charset="utf-8"><title>MCPify · live runs</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -26,6 +27,7 @@ main{display:grid;grid-template-columns:300px 1fr;gap:20px;padding:20px 28px}
 .risk{font-family:"Chakra Petch",sans-serif;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border:1px solid rgb(17 17 17/.28)}.read{background:#e6e6df}.fill{background:#dde5e9}.commit{background:var(--orange)}.auth{background:var(--bad)}
 .chk{font-size:12px;color:#444}.chk i{font-style:normal;font-weight:600}.ok{color:#3b5a28}.bad{color:#a3291c}
 .need{background:var(--orange);border:1px solid var(--orange);padding:12px;margin:12px 0}
+.sealbtn{display:inline-block;margin-top:10px;padding:10px 16px;background:var(--ink);color:var(--cream);font-weight:700;text-decoration:none;letter-spacing:.04em}.sealbtn:hover{outline:2px solid var(--ink);outline-offset:2px}
 .need table{border-collapse:collapse}.need td{padding:2px 10px 2px 0}
 .kpis{display:flex;flex-wrap:wrap;gap:0;margin:10px 0 14px;border:1px solid var(--line)}.kpi{flex:1;min-width:120px;border-right:1px solid var(--line);padding:6px 12px;background:#fff;font-family:"Chakra Petch",sans-serif;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.kpi:last-child{border-right:0}.kpi b{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:24px;letter-spacing:0;display:block;color:var(--ink);font-variant-numeric:tabular-nums}
 .out{background:var(--ok);border:1px solid var(--line);padding:12px;margin-top:12px;font-size:18px}
@@ -35,6 +37,7 @@ code{font-family:ui-monospace,Menlo,monospace;background:#efefe9;padding:0 4px}
 <main><section class="card runs"><h3 style="margin-top:0">Runs</h3><div id="runs">No runs yet. Ask your agent to use a tool.</div></section>
 <section class="card" id="detail"><h3 style="margin-top:0">Pick a run</h3></section></main>
 <script>
+const DASH=__DASHBOARD_URL__;
 let sel=null, tools={};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const loc=l=>!l?"":l.kind==="role"?"role "+l.role+' "'+l.name+'"':l.kind==="near"?'near "'+l.anchorText+'"':l.kind+' "'+l.value+'"';
@@ -49,7 +52,9 @@ async function tick(){
   let h='<h3 style="margin-top:0">'+esc(r.toolTitle)+' <span class="st '+r.status+'">'+r.status.replace(/_/g," ")+'</span></h3>';
   h+='<div class="kpis"><div class="kpi"><b>'+passed+'/'+r.steps.length+'</b>steps verified</div><div class="kpi"><b>'+checks+'</b>deterministic checks</div><div class="kpi"><b>0</b>model calls in the engine</div><div class="kpi"><b>'+dur.toFixed(1)+'s</b>elapsed</div></div>';
   if(r.need){h+='<div class="need"><b>'+(r.need.kind==="confirmation"?"Waiting for the user to confirm":"Waiting for the user: "+esc(r.need.prompt))+'</b>';
-    if(r.need.preview)h+='<table>'+r.need.preview.map(p=>'<tr><td>'+esc(p.label)+'</td><td><b>'+esc(p.value)+'</b></td></tr>').join("")+'</table>';h+='</div>';}
+    if(r.need.preview)h+='<table>'+r.need.preview.map(p=>'<tr><td>'+esc(p.label)+'</td><td><b>'+esc(p.value)+'</b></td></tr>').join("")+'</table>';
+    if(r.need.kind==="confirmation"&&r.need.seal==="human")h+='<a class="sealbtn" target="_blank" rel="noreferrer" href="'+esc(DASH+"/seal/"+encodeURIComponent(r.id))+'">Approve on the seal page &rarr;</a>'+(r.need.digest?' <small>seal code <b>'+esc((r.need.digest.slice(0,4)+" "+r.need.digest.slice(4,8)).toUpperCase())+'</b></small>':'');
+    h+='</div>';}
   for(const s of r.steps){const t=byId[s.id];const st=t?t.status:"todo";
     const icon={passed:"✓",failed:"✗",awaiting:"…",blocked_dry_run:"⛔",skipped:"–"}[st]||"";
     const chk=t?[...t.preResults.map(c=>["pre",c]),...t.postResults.map(c=>["post",c])].map(([k,c])=>'<span class="'+(c.ok?"ok":"bad")+'">'+k+(c.ok?" ✓":" ✗")+(c.detail&&!c.ok?" "+esc(c.detail):c.detail&&k==="post"&&c.detail.includes("=")?" "+esc(c.detail):"")+'</span>').join(" · "):"";

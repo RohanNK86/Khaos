@@ -1,4 +1,9 @@
 /** Minimal ElevenLabs Agents API client (endpoints per the API reference, checked 26 Nov 2026). */
+
+/** The parts of apps/voice/agent-config.json that updateAgent sends. */
+export interface AgentConfig {
+  conversation_config: { agent: { first_message: string; prompt: Record<string, unknown> & { prompt: string } } };
+}
 const BASE = process.env.ELEVENLABS_API_BASE ?? "https://api.elevenlabs.io";
 
 export class ElevenLabs {
@@ -44,9 +49,14 @@ export class ElevenLabs {
     return this.req<{ agent_id: string }>("POST", "/v1/convai/agents/create", config);
   }
 
-  setAgentMcpServers(agentId: string, ids: string[]) {
+  /**
+   * Point an existing agent at our MCP server and bring its instructions and greeting up to date with
+   * agent-config.json (so prompt changes reach the agent without recreating it). Sends the whole prompt object.
+   */
+  updateAgent(agentId: string, config: AgentConfig, mcpServerIds: string[]) {
+    const agent = config.conversation_config.agent;
     return this.req("PATCH", `/v1/convai/agents/${encodeURIComponent(agentId)}`, {
-      conversation_config: { agent: { prompt: { mcp_server_ids: ids } } },
+      conversation_config: { agent: { first_message: agent.first_message, prompt: { ...agent.prompt, mcp_server_ids: mcpServerIds } } },
     });
   }
 }

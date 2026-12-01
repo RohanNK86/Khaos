@@ -4,7 +4,8 @@ import { ActionForm } from "../../../components/ActionForm";
 import { CopyButton } from "../../../components/CopyButton";
 import { HubBar, NeedsApi } from "../../../components/hub";
 import { Card, EmptyState, PageHeader, RiskBadge } from "../../../components/ui";
-import { compilerCommand, formatTime, recorderCommand } from "../../../lib/format";
+import { formatTime } from "../../../lib/format";
+import { guideCommands } from "../../../lib/guide";
 import { hub, hubMe } from "../../../lib/hub";
 import { publicApiUrl, requestSource } from "../../../lib/server";
 import { publish } from "../actions";
@@ -42,8 +43,8 @@ export default async function HubPublish({ searchParams }: { searchParams: Promi
   const open = drafts.filter((d) => !listed.has(d.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const chosen = open.find((d) => d.id === q.draft);
   const openRequests = requests.filter((r) => r.status === "open");
-  const apiUrl = publicApiUrl();
-  const site = sites[0]?.slug ?? "scholarship";
+  const site = sites.find((x) => x.slug === "buspass") ?? sites[0];
+  const cmd = guideCommands({ apiUrl: publicApiUrl(), slug: site?.slug ?? "<site>", origin: site?.origin ?? "<start url>", task: "check_pass_status" });
 
   return (
     <>
@@ -53,21 +54,24 @@ export default async function HubPublish({ searchParams }: { searchParams: Promi
         <Card title="1 · Record and compile (on your laptop)">
           <ol className="flex list-inside list-decimal flex-col gap-3">
             <li>
-              Get MCPify: <code>git clone</code> the repo, then <code>pnpm install</code>.
+              Get MCPify once: <Command text={cmd.setup} />
             </li>
             <li>
-              Record the task once in the browser that opens (use dummy data), then type <code>done</code>:
-              <Command text={`API_URL=${apiUrl} ${recorderCommand(site, "check_status")}`} />
+              Record the task once in the browser that opens (dummy data), then press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>:
+              <Command text={cmd.record} />
             </li>
             <li>
-              Compile it (one Claude Haiku call names the steps). It prints the <b>draft tool id</b>:
-              <Command text={`API_URL=${apiUrl} ${compilerCommand("<recording file printed above>")}`} />
+              Compile it into a draft (no AI key needed):
+              <Command text={cmd.compile} />
             </li>
             <li>Pick the draft on the right and publish it.</li>
           </ol>
           <p className="mt-4 text-sm">
             Passwords, OTPs and CAPTCHAs are never stored in a recording. Unverified tools only run as dry runs until a maintainer verifies
-            them.
+            them.{" "}
+            <Link href="/hub/guide" className="font-bold underline">
+              Step-by-step guide →
+            </Link>
           </p>
         </Card>
 

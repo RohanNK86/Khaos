@@ -7,6 +7,7 @@ import { logout } from "../app/hub/actions";
 const TABS = [
   ["/hub", "Browse"],
   ["/hub/sites", "Websites"],
+  ["/hub/guide", "Make a tool"],
   ["/hub/publish", "Publish"],
   ["/hub/questions", "Q&A"],
   ["/hub/requests", "Requests"],

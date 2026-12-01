@@ -44,7 +44,7 @@ export default async function HubBrowse({ searchParams }: { searchParams: Promis
       </form>
       {listings.length === 0 ? (
         <EmptyState title={q.q || q.author ? "No tools match" : "No community tools yet"}>
-          Be the first: <Link href="/hub/publish" className="underline">publish a tool</Link>, or ask for one on the{" "}
+          Be the first: <Link href="/hub/guide" className="underline">make a tool</Link>, or ask for one on the{" "}
           <Link href="/hub/requests" className="underline">request board</Link>.
         </EmptyState>
       ) : (

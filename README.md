@@ -322,7 +322,7 @@ Evaluation code lives in `bench/`.
 - **WhatsApp**: bot / messaging entry point
 - **ElevenLabs**: voice agent
 - **Amazon Bedrock**: Claude via AWS
-- **GitHub Actions**: `ci.yml`, `readme.yml`
+- **GitHub Actions**: `ci.yml`, `deploy.yml`, `readme.yml`
 - **Webhooks**: incoming/outgoing HTTP callbacks
 <!-- whackiest:end integrations -->
 
@@ -374,4 +374,4 @@ tools/
 | Member | Rohan N Karadigudd |
 | Member | Subhash Kashyap K H |
 
-<!-- whackiest:meta profile=c07aab5d373b generator=v1 · sections between whackiest:begin/end markers are regenerated; edit outside them, or delete a section's markers to own it -->
+<!-- whackiest:meta profile=f92309f2060b generator=v1 · sections between whackiest:begin/end markers are regenerated; edit outside them, or delete a section's markers to own it -->

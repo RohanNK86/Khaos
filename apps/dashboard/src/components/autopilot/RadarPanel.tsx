@@ -36,7 +36,16 @@ export function RadarPanel({ personas, persona, onPersona }: { personas: Persona
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Persona">
         {personas.map((p) => (
-          <button key={p.id} type="button" className={`btn ${persona?.id === p.id ? "btn-primary" : ""}`} onClick={() => onPersona(p)} aria-pressed={persona?.id === p.id}>
+          <button
+            key={p.id}
+            type="button"
+            className={`btn ${persona?.id === p.id ? "btn-primary" : ""}`}
+            onClick={() => onPersona(p)}
+            aria-pressed={persona?.id === p.id}
+            // Some browser extensions add attributes (for example, fdprocessedid)
+            // before React hydrates. These buttons remain client-controlled.
+            suppressHydrationWarning
+          >
             {p.name}
           </button>
         ))}
@@ -105,7 +114,7 @@ function RadarCard({ item, tone, details }: { item: RadarItem; tone: string; det
       </div>
       {item.verdict === "eligible" && !item.listingOnly && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button type="button" className="btn btn-primary" onClick={() => void fillAndReview()}>Fill and review</button>
+          <button type="button" className="btn btn-primary" onClick={() => void fillAndReview()} suppressHydrationWarning>Fill and review</button>
           {fill && <span className="text-sm font-bold">{fill}</span>}
         </div>
       )}

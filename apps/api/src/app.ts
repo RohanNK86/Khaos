@@ -52,7 +52,8 @@ export interface ApiOptions {
   /** Portal Watchdog timer (ms; default 0 = off). The real server sets it from WATCHDOG_INTERVAL_MS. */
   watchdogIntervalMs?: number;
   /** Hub explainer videos: scene length factor (tests use a small value). */
-  explainerSpeed?: number;
+  //Hubs here are added
+  explainerSpeed?: number; 
 }
 
 export interface Api {

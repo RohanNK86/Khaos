@@ -42,6 +42,8 @@ describe("voice server", () => {
     expect(html).toContain('<elevenlabs-convai agent-id="agent_abc123">');
     expect(html).toContain(WIDGET_SCRIPT);
     expect(html).toContain('src="http://localhost:5101"');
+    // floating bottom right: a direct child of <body>, after the animated cards (not inside one)
+    expect(html.indexOf("<elevenlabs-convai")).toBeGreaterThan(html.indexOf("</main>"));
   });
 
   it("ignores agent ids that could inject markup", () => {

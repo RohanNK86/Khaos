@@ -12,8 +12,15 @@ function widget(agentId: string): string {
   <li>“ನನಗೆ ವಿದ್ಯಾರ್ಥಿ ವೇತನಕ್ಕೆ ಅರ್ಜಿ ಹಾಕಬೇಕು.”</li>
   <li>“मुझे स्कॉलरशिप के लिए आवेदन करना है।”</li>
   <li>“Check the status of application SSP-2026-000123.”</li>
-</ul>
-<elevenlabs-convai agent-id="${esc(agentId)}"></elevenlabs-convai>
+</ul>`;
+}
+
+/**
+ * The floating ElevenLabs call button (bottom right). It must be a direct child of <body>: the cards animate in with a
+ * transform, and a transformed ancestor pins a position:fixed widget inside the card instead of the viewport corner.
+ */
+export function widgetEmbed(agentId: string): string {
+  return `<elevenlabs-convai agent-id="${esc(agentId)}"></elevenlabs-convai>
 <script src="${WIDGET_SCRIPT}" async type="text/javascript"></script>`;
 }
 
@@ -81,5 +88,6 @@ code{font-family:ui-monospace,Menlo,monospace;background:#efefe9;padding:0 4px}
       <iframe src="${esc(c.liveUrl)}" title="Live run view"></iframe></section>
   </div>
 </main>
+${c.agentId ? widgetEmbed(c.agentId) : ""}
 </body></html>`;
 }

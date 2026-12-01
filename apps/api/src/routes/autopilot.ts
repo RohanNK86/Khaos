@@ -7,7 +7,12 @@ import { IdParams, parse } from "../http.js";
 const Details = z.record(z.string().max(64), z.string().max(500));
 
 /** Radar and life-event cascades (01-CONTRACTS §19). */
-export function autopilotRoutes(app: FastifyInstance, { store, cascades, schemes }: Ctx): void {
+export function autopilotRoutes(app: FastifyInstance, { store, cascades, schemes, watchdog }: Ctx): void {
+  /** Portal Weather: latest canary health per approved tool. */
+  app.get("/watchdog", async () => watchdog.list());
+  /** Run the canary now (dry runs only), for one tool or all of them. */
+  app.post("/watchdog/check", async (req) => watchdog.check(parse(z.object({ toolId: z.string().optional() }), req.body ?? {}).toolId));
+
   /**
    * PRIVACY: `details` are a person's own data. They are used for this answer only:
    * never logged, never stored, never sent to a model.

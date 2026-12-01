@@ -1,0 +1,8 @@
+{
+  "_note": "Known-good DEMO values for Portal Watchdog canaries (dry runs only). Every value is fictional demo data from the demo portals.",
+  "tools": {
+    "buspass__renew_bus_pass": { "pass_number": "BPS-2025-004217", "date_of_birth": "2004-08-19", "from_date": "2026-12-01", "to_date": "2027-05-31" },
+    "fees__check_dues": { "student_id": "DEMO2026001" },
+    "fees__pay_semester_fee": { "student_id": "DEMO2026001", "name_on_card": "Canary Test" }
+  }
+}

@@ -5,6 +5,7 @@ import type { HubService } from "./hub/service.js";
 import type { HubStore } from "./hub/store.js";
 import type { RunManager } from "./runs/run-manager.js";
 import type { SealService } from "./seal/service.js";
+import type { Watchdog } from "./watchdog.js";
 import type { Store } from "./store.js";
 
 /** Everything a route needs. */
@@ -19,4 +20,5 @@ export interface Ctx {
   cascades: CascadeManager;
   /** Listing-only schemes shown on the Radar (fixtures/schemes.json, demo data). */
   schemes: SchemeListing[];
+  watchdog: Watchdog;
 }

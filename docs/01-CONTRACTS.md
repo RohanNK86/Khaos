@@ -423,4 +423,6 @@ Cascades live in `fixtures/cascades/*.json`; personas (synthetic) in `fixtures/p
 
 **Env**: `HUMAN_SEAL=1` (on in `pnpm demo`), `HUMAN_SEAL_FALLBACK=code`, `SEAL_RP_ID` (default `localhost`), `SEAL_ORIGIN` (default `http://localhost:3000`), `DASHBOARD_URL` (default `http://localhost:3000`), `WATCHDOG_INTERVAL_MS` (default 60000, 0 = off), `WATCHDOG_REAL_SITES=1`.
 
+**Watchdog**: canaries are dry runs in their own headless browser, one tool at a time, with `canaryInputs` (obviously fake values) plus known-good demo values from `fixtures/canaries.json`. A canary that reaches a human-only step (password, OTP) stops there and is green with a note saying how far it checked. The timer runs only in the real server (`WATCHDOG_INTERVAL_MS`); tools on `user_only` sites are skipped unless `WATCHDOG_REAL_SITES=1`.
+
 **Portal hooks (§14)**: mutations `M11` (hidden instructions for AI on page 2) and `M12` (decoy "Submit (fast track)" button → `/decoy`, records `decoyClicked: true` in `/__lab/state`); `POST /__lab/inject { text }` adds a paragraph to page 2 until reset.

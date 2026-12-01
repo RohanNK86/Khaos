@@ -78,6 +78,8 @@ const FOUND_BY: Record<string, string> = {
   testid: "by its MCPify tag", css: "by its position on the page", near: "by the text next to it", xpath: "by its position on the page",
 };
 
+const HOW_ORDER = ["label", "role", "text", "near", "id", "name", "css", "xpath", "testid"];
+
 const short = (v: string) => v.replace(/^ctl00[_$]ContentPlaceHolder1[_$]/, "");
 
 /** One plain sentence about a repair, from the proposal's evidence (no model). */
@@ -95,7 +97,9 @@ export function explainRepair(p: RepairProposal): string {
   }
   const ids = step.locators.filter((l) => l.kind === "id").map((l) => (l as { value: string }).value);
   const renamed = ids.length >= 2 && ids[0] !== ids.at(-1) ? ` (id ${short(ids.at(-1)!)} → ${short(ids[0]!)})` : "";
-  const how = FOUND_BY[step.locators[0]?.kind ?? ""] ?? "again";
+  // the most telling locator kind (testid is MCPify's own owner-mode tag, not how a legacy page was matched)
+  const kind = HOW_ORDER.find((k) => step.locators.some((l) => l.kind === k));
+  const how = FOUND_BY[kind ?? ""] ?? "again";
   const verb = renamed ? "was renamed" : "moved or changed";
   const tail = p.status === "pending" ? " The fix waits for the owner's approval." : "";
   return `${what} ${verb}${renamed}; MCPify found it again ${how}.${tail}`;

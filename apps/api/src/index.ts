@@ -16,7 +16,7 @@ if (isMain) {
   loadEnv();
   process.env.HUMAN_SEAL ??= "1"; // the real server seals commit steps by default (tests build the API explicitly)
   const port = Number(process.env.API_PORT ?? 4000);
-  const api = await createApi({ logger: process.env.API_LOG === "1" });
+  const api = await createApi({ logger: process.env.API_LOG === "1", watchdogIntervalMs: Number(process.env.WATCHDOG_INTERVAL_MS ?? 60_000) });
   await api.app.listen({ port, host: "0.0.0.0" });
   console.log(`[api] MCPify API: http://localhost:${port} (runs ${process.env.HEADLESS === "1" ? "headless" : "in a visible Chromium"})`);
   const shutdown = () => void api.close().then(() => process.exit(0));

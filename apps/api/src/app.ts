@@ -26,6 +26,7 @@ import { PgSealRepo } from "./seal/pg-repo.js";
 import { SealService, sealConfigFromEnv, type SealConfig } from "./seal/service.js";
 import { loadAutopilotFixtures, seedIfEmpty, type AutopilotFixtures, type Fixtures } from "./seed.js";
 import { Store } from "./store.js";
+import { Watchdog } from "./watchdog.js";
 
 export interface ApiOptions {
   databaseUrl?: string;
@@ -46,6 +47,8 @@ export interface ApiOptions {
   seal?: Partial<SealConfig>;
   /** Cascades and listing-only schemes (default: fixtures/cascades, fixtures/schemes.json). */
   autopilot?: () => AutopilotFixtures;
+  /** Portal Watchdog timer (ms; default 0 = off). The real server sets it from WATCHDOG_INTERVAL_MS. */
+  watchdogIntervalMs?: number;
 }
 
 export interface Api {
@@ -85,7 +88,11 @@ export async function createApi(opts: ApiOptions = {}): Promise<Api> {
   const hub = new HubStore(handle.db);
   const auto = (opts.autopilot ?? (() => loadAutopilotFixtures()))();
   const cascades = new CascadeManager({ store, runs, cascades: auto.cascades });
-  const ctx: Ctx = { store, blobs, signer, runs, hub, hubService: new HubService(store, hub, runs, opts.hubAutoCheck ?? true), seal, cascades, schemes: auto.schemes };
+  // canaries run in their own headless browser (never on the demo screen); every canary is a dry run
+  const canaryRuns = new RunManager({ store, blobs, signer, headless: true, showActions: false, humanSeal: false });
+  const watchdog = new Watchdog({ store, runs: canaryRuns, canaries: auto.canaries, realSites: process.env.WATCHDOG_REAL_SITES === "1" });
+  watchdog.startTimer(opts.watchdogIntervalMs ?? 0);
+  const ctx: Ctx = { store, blobs, signer, runs, hub, hubService: new HubService(store, hub, runs, opts.hubAutoCheck ?? true), seal, cascades, schemes: auto.schemes, watchdog };
   if (opts.selfRepair ?? process.env.MCPIFY_SELF_REPAIR !== "0") setRepairHandler(createSelfRepairHandler(store, blobs));
   const app = await buildApp(ctx, opts);
   return {
@@ -93,6 +100,8 @@ export async function createApi(opts: ApiOptions = {}): Promise<Api> {
     ctx,
     async close() {
       await app.close();
+      watchdog.stop();
+      await canaryRuns.close();
       await runs.close();
       await handle.close();
     },

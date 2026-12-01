@@ -30,6 +30,8 @@ export interface AutopilotFixtures {
   cascades: Cascade[];
   /** Listing-only schemes for the Radar (demo data). */
   schemes: SchemeListing[];
+  /** Known-good demo canary inputs per MCP tool name (fixtures/canaries.json). */
+  canaries: Record<string, Record<string, unknown>>;
 }
 
 /** fixtures/cascades/*.json (validated with CascadeSchema) and fixtures/schemes.json. */
@@ -43,7 +45,9 @@ export function loadAutopilotFixtures(root = p("fixtures")): AutopilotFixtures {
   });
   const schemesFile = join(root, "schemes.json");
   const schemes = existsSync(schemesFile) ? parseSchemes(JSON.parse(readFileSync(schemesFile, "utf8"))) : [];
-  return { cascades, schemes };
+  const canariesFile = join(root, "canaries.json");
+  const canaries = existsSync(canariesFile) ? ((JSON.parse(readFileSync(canariesFile, "utf8")) as { tools?: Record<string, Record<string, unknown>> }).tools ?? {}) : {};
+  return { cascades, schemes, canaries };
 }
 
 /** Idempotent: upsert sites by id and tool versions by (id, version); stored tool statuses are kept. */

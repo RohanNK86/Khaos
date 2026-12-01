@@ -135,8 +135,11 @@ export function buildMcpServer(catalog: Catalog, api: ApiClient): Server {
       case "mcpify_verify_receipt": {
         const receipt = await api.getReceipt(String(args.receipt_id));
         const valid = await api.verifyReceipt(receipt);
-        return { receipt_id: receipt.id, valid, key_id: receipt.keyId, issued_at: receipt.issuedAt, outputs: receipt.outputs, summary: receipt.summary,
-          message: valid ? "Signature is valid: this receipt was issued by MCPify and has not been changed." : "Signature is NOT valid." };
+        const c = await api.verifyChain(receipt.id).catch(() => undefined);
+        const chain = c ? { valid: c.valid, position: c.position } : undefined;
+        return { receipt_id: receipt.id, valid, chain, key_id: receipt.keyId, issued_at: receipt.issuedAt, outputs: receipt.outputs, summary: receipt.summary,
+          message: (valid ? "Signature is valid: this receipt was issued by MCPify and has not been changed." : "Signature is NOT valid.") +
+            (chain ? (chain.valid ? ` The receipt chain is intact${chain.position ? ` (receipt ${chain.position} of ${c!.length})` : ""}: no earlier submission was edited or deleted.` : " The receipt chain is BROKEN: an earlier submission was edited or deleted.") : "") };
       }
     }
     const entry = await catalog.find(name);

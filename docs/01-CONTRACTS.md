@@ -415,7 +415,7 @@ Cascades live in `fixtures/cascades/*.json`; personas (synthetic) in `fixtures/p
 | POST | `/radar` | `{ details }` | `RadarResult` (never logged or stored) |
 | GET | `/watchdog` | — | `PortalHealth[]` |
 | POST | `/watchdog/check` | `{ toolId? }` | runs the canary now, returns `PortalHealth[]` |
-| GET | `/receipts/chain/verify` | — | `{ valid, length, brokenAt?: receiptId }` |
+| GET | `/receipts/chain/verify` | `?receiptId=` (optional) | `{ valid, length, brokenAt?, tampered?, position? }`: `brokenAt` = first receipt whose `prevHash` no longer matches the one before it (an edit or deletion before it); `tampered` = first receipt whose own signature fails; `position` (1 = oldest) of `receiptId` |
 
 `GET /cascades` lists the loaded cascades. A cascade run in `awaiting_input` **with** `missing` needs those details (concept, or the raw input key for fields that are never reused, e.g. `name_on_card`) via `/cascades/runs/:id/continue`; **without** `missing`, its current run waits for a human value (password, OTP): answer that run with `/runs/:id/continue`. Required `const: true` declarations are ticked by the cascade; they appear in the preview the person seals.
 

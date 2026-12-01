@@ -47,6 +47,7 @@ export class ApiClient {
   cascadeRun = (id: string) => this.req("GET", `/cascades/runs/${enc(id)}`, CascadeRunSchema.extend({ runs: z.array(RunSchema) }));
 
   getReceipt = (id: string): Promise<Receipt> => this.req("GET", `/receipts/${enc(id)}`, ReceiptSchema);
+  verifyChain = (receiptId: string) => this.req("GET", `/receipts/chain/verify?receiptId=${enc(receiptId)}`, z.object({ valid: z.boolean(), length: z.number(), position: z.number().optional(), brokenAt: z.string().optional(), tampered: z.string().optional() }));
   verifyReceipt = async (r: Receipt): Promise<boolean> => (await this.req("POST", "/receipts/verify", z.object({ valid: z.boolean() }), r)).valid;
 
   private async req<S extends z.ZodType>(method: "GET" | "POST", path: string, schema: S, body?: unknown): Promise<z.infer<S>> {

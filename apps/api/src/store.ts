@@ -145,6 +145,16 @@ export class Store {
     return (await this.db.select().from(receipts).orderBy(desc(sql`${receipts.json}->>'issuedAt'`)).limit(limit)).map((r) => r.json);
   }
 
+  /** The newest receipt (the next one chains to it). */
+  async latestReceipt(): Promise<Receipt | undefined> {
+    return (await this.db.select().from(receipts).orderBy(desc(sql`${receipts.json}->>'issuedAt'`)).limit(1))[0]?.json;
+  }
+
+  /** Every receipt, oldest first (for verifying the chain). */
+  async receiptsOldestFirst(): Promise<Receipt[]> {
+    return (await this.db.select().from(receipts).orderBy(sql`${receipts.json}->>'issuedAt'`)).map((r) => r.json);
+  }
+
   async receiptOfRun(runId: string): Promise<Receipt | undefined> {
     return (await this.db.select().from(receipts).where(eq(receipts.runId, runId)))[0]?.json;
   }

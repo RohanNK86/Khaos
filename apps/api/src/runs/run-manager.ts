@@ -32,6 +32,8 @@ interface Live {
   saving: Promise<void>;
   /** Kept so a repaired tool can continue in the same page. */
   exec?: { driver: Driver; hooks: RunHooks; opts: RunOptions };
+  /** The passkey that sealed the latest commit step (goes on the receipt). */
+  sealCredentialId?: string;
 }
 
 export interface RunManagerDeps {
@@ -41,6 +43,18 @@ export interface RunManagerDeps {
   headless?: boolean;
   /** Highlight + pause on each action so a live audience can follow (default: when headed). */
   showActions?: boolean;
+  /** Human Seal (§19): commit steps of non-dry runs need a passkey seal (default: env HUMAN_SEAL=1). */
+  humanSeal?: boolean;
+  /** Where the person seals a run (dashboard page). */
+  sealUrl?: (runId: string) => string;
+}
+
+/** A /continue answer that was refused because the step needs the person's own seal. */
+export type ContinueResult = Run & { sealUrl?: string };
+
+export interface ContinueOptions {
+  /** Set only by the seal route after a verified passkey assertion over the current digest. */
+  sealed?: { credentialId: string };
 }
 
 export interface StartRequest {
@@ -56,6 +70,7 @@ export class RunManager {
   private runs = new Map<string, Live>();
   private browser?: Promise<Browser>;
   private reaper = setInterval(() => this.reapIdle(), 30_000);
+  private listeners = new Set<(run: Run) => void>();
 
   constructor(private deps: RunManagerDeps) {
     this.reaper.unref();
@@ -87,7 +102,8 @@ export class RunManager {
         saveBlob: (content, mime) => this.deps.blobs.put(content, mime),
         loadFile,
       };
-      const opts: RunOptions = { dryRun, mode: req.mode, runId, signal: live.abort.signal };
+      const sealRequired = (this.deps.humanSeal ?? process.env.HUMAN_SEAL === "1") && !dryRun;
+      const opts: RunOptions = { dryRun, mode: req.mode, runId, signal: live.abort.signal, sealRequired };
       live.exec = { driver, hooks, opts };
       void runTool(tool, inputs, driver, hooks, opts)
         .then((final) => this.finish(live, final))
@@ -98,13 +114,24 @@ export class RunManager {
     return this.waitForPause(live);
   }
 
-  /** Answer the current need and resolve at the next pause or end. */
-  async continue(runId: string, answer: NeedAnswer): Promise<Run> {
+  /**
+   * Answer the current need and resolve at the next pause or end.
+   * A confirmation with seal "human" is only approved through the seal route (`opts.sealed`); an unsealed approve=true
+   * leaves the run paused and returns it with `sealUrl`. approve=false (cancel) is always allowed.
+   */
+  async continue(runId: string, answer: NeedAnswer, opts: ContinueOptions = {}): Promise<ContinueResult> {
     const live = this.runs.get(runId);
     if (!live) return this.stored(runId);
     if (!live.pending) return this.waitForPause(live);
     const need = live.run.need;
     if (need?.kind === "confirmation" && typeof answer.approve !== "boolean") throw new HttpError(400, "this run is waiting for a confirmation: pass approve=true or approve=false");
+    if (need?.kind === "confirmation" && need.seal === "human" && answer.approve === true) {
+      if (!opts.sealed) {
+        await this.deps.store.audit({ siteId: live.tool.siteId, toolId: live.tool.id, runId, actor: "agent", action: "seal.required", detail: need.stepId });
+        return { ...this.view(live), sealUrl: this.sealUrlOf(runId) };
+      }
+      live.sealCredentialId = opts.sealed.credentialId;
+    }
     if (need?.kind === "user_input" && !answer.value) throw new HttpError(400, `this run is waiting for ${need.param}: pass value`);
     if (need?.kind === "user_input" && answer.value && answer.value.length >= 3) live.secrets.add(answer.value);
     const resolve = live.pending;
@@ -134,6 +161,22 @@ export class RunManager {
   get(runId: string): Run | undefined {
     const live = this.runs.get(runId);
     return live && this.view(live);
+  }
+
+  /** Called with the (redacted) run after every change; returns an unsubscribe function. */
+  onChange(fn: (run: Run) => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  /** Site id of a live run (for audit entries). */
+  siteOf(runId: string): string | undefined {
+    return this.runs.get(runId)?.tool.siteId;
+  }
+
+  /** The dashboard page where the person seals this run. */
+  sealUrlOf(runId: string): string {
+    return this.deps.sealUrl?.(runId) ?? `${(process.env.DASHBOARD_URL || "http://localhost:3000").replace(/\/+$/, "")}/seal/${encodeURIComponent(runId)}`;
   }
 
   liveRuns(): Run[] {
@@ -178,7 +221,7 @@ export class RunManager {
     let run: Run = { ...final };
     if (run.status === "failed") run = await onStepFailed(this.scrub(live, run), live.tool, evidenceOf(run), await this.repairContext(live, run));
     if (run.status === "succeeded" && executedCommit(run, live.tool)) {
-      const receipt = await issueForRun(this.deps.store, this.deps.signer, this.scrub(live, run), live.tool, live.inputs).catch((e: Error) => {
+      const receipt = await issueForRun(this.deps.store, this.deps.signer, this.scrub(live, run), live.tool, live.inputs, { sealCredentialId: live.sealCredentialId }).catch((e: Error) => {
         console.error(`[runs] receipt for ${run.id} failed: ${e.message}`);
         return undefined;
       });
@@ -252,6 +295,13 @@ export class RunManager {
       .then(() => this.deps.store.saveRun(snapshot))
       .catch((e: Error) => console.error(`[runs] could not save ${snapshot.id}: ${e.message}`));
     for (const w of live.waiters.splice(0)) w();
+    for (const fn of this.listeners) {
+      try {
+        fn(snapshot);
+      } catch (e) {
+        console.error(`[runs] change listener failed: ${(e as Error).message}`);
+      }
+    }
   }
 
   private view(live: Live): Run {

@@ -148,3 +148,16 @@ export const hubCredits = pgTable(
   },
   (t) => [index("hub_credits_user_idx").on(t.userId)],
 );
+
+// ── Human Seal (01-CONTRACTS §19): WebAuthn passkeys that may approve sealed commit steps ──
+export const sealCredentials = pgTable("seal_credentials", {
+  id: text("id").primaryKey(),
+  user: text("user").notNull(),
+  /** base64url credential id (as the browser reports it). */
+  credentialId: text("credential_id").notNull().unique(),
+  /** base64url COSE public key. Never a secret: only public keys are stored. */
+  publicKey: text("public_key").notNull(),
+  counter: integer("counter").notNull().default(0),
+  transports: jsonb("transports").$type<string[]>().notNull().default([]),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});

@@ -15,10 +15,13 @@ import { receiptRoutes } from "./routes/receipts.js";
 import { registryRoutes } from "./routes/registry.js";
 import { repairRoutes } from "./routes/repairs.js";
 import { runRoutes } from "./routes/runs.js";
+import { sealRoutes } from "./routes/seal.js";
 import { staticRoutes } from "./routes/static.js";
 import { RunManager } from "./runs/run-manager.js";
 import { setRepairHandler } from "./runs/repair-hook.js";
 import { createSelfRepairHandler } from "./runs/self-repair.js";
+import { PgSealRepo } from "./seal/pg-repo.js";
+import { SealService, sealConfigFromEnv, type SealConfig } from "./seal/service.js";
 import { seedIfEmpty, type Fixtures } from "./seed.js";
 import { Store } from "./store.js";
 
@@ -37,6 +40,8 @@ export interface ApiOptions {
   selfRepair?: boolean;
   /** Hub: start a health check right after publish/fix (default on; tests call it themselves). */
   hubAutoCheck?: boolean;
+  /** Human Seal settings (default: from env HUMAN_SEAL, HUMAN_SEAL_FALLBACK, SEAL_RP_ID, SEAL_ORIGIN, DASHBOARD_URL). */
+  seal?: Partial<SealConfig>;
 }
 
 export interface Api {
@@ -52,6 +57,7 @@ export async function buildApp(ctx: Ctx, opts: Pick<ApiOptions, "logger" | "mcpi
   installErrorHandling(app);
   registryRoutes(app, ctx);
   runRoutes(app, ctx);
+  sealRoutes(app, ctx);
   receiptRoutes(app, ctx);
   repairRoutes(app, ctx);
   await blobRoutes(app, ctx);
@@ -69,9 +75,10 @@ export async function createApi(opts: ApiOptions = {}): Promise<Api> {
   const blobs = opts.blobs ?? new FsBlobStore(process.env.BLOB_DIR ? p(process.env.BLOB_DIR) : join(DATA, "blobs"));
   const signer = opts.signer ?? new LocalEd25519Signer(process.env.KEY_DIR ? p(process.env.KEY_DIR) : join(DATA, "keys"));
   const headless = opts.headless ?? process.env.HEADLESS === "1";
-  const runs = new RunManager({ store, blobs, signer, headless, showActions: opts.showActions });
+  const seal = new SealService({ ...sealConfigFromEnv(), ...opts.seal }, new PgSealRepo(handle.db));
+  const runs = new RunManager({ store, blobs, signer, headless, showActions: opts.showActions, humanSeal: seal.config.enabled, sealUrl: (id) => seal.sealUrl(id) });
   const hub = new HubStore(handle.db);
-  const ctx: Ctx = { store, blobs, signer, runs, hub, hubService: new HubService(store, hub, runs, opts.hubAutoCheck ?? true) };
+  const ctx: Ctx = { store, blobs, signer, runs, hub, hubService: new HubService(store, hub, runs, opts.hubAutoCheck ?? true), seal };
   if (opts.selfRepair ?? process.env.MCPIFY_SELF_REPAIR !== "0") setRepairHandler(createSelfRepairHandler(store, blobs));
   const app = await buildApp(ctx, opts);
   return {

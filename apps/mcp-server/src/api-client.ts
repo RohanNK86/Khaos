@@ -31,7 +31,8 @@ export class ApiClient {
   approveTool = (id: string) => this.req("POST", `/tools/${enc(id)}/approve`, ToolSchema);
 
   startRun = (body: { toolId: string; inputs: Record<string, unknown>; mode: "owner"; dryRun: boolean }) => this.req("POST", "/runs", RunSchema, body);
-  continueRun = (id: string, answer: { approve?: boolean; value?: string }) => this.req("POST", `/runs/${enc(id)}/continue`, RunSchema, answer);
+  /** A refused approve=true on a sealed step returns the unchanged run plus `sealUrl` (§19). */
+  continueRun = (id: string, answer: { approve?: boolean; value?: string }) => this.req("POST", `/runs/${enc(id)}/continue`, RunSchema.extend({ sealUrl: z.string().optional() }), answer);
   cancelRun = (id: string) => this.req("POST", `/runs/${enc(id)}/cancel`, RunSchema, {});
   getRun = (id: string) => this.req("GET", `/runs/${enc(id)}`, RunSchema);
   listRuns = (limit = 20) => this.req("GET", `/runs?limit=${limit}`, z.array(RunSchema));

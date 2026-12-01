@@ -12,7 +12,9 @@ const SUFFIX =
 const FIXED: McpTool[] = [
   {
     name: "mcpify_continue",
-    description: "Answer a paused MCPify run. For awaiting_confirmation pass approve=true only after the user clearly agreed (approve=false cancels). For awaiting_user_input pass the value the user gave you (e.g. the OTP).",
+    description: "Answer a paused MCPify run. For awaiting_confirmation pass approve=true only after the user clearly agreed (approve=false cancels). " +
+      "If the step is sealed (need.seal = \"human\"), approve=true CANNOT submit it: only the person's own passkey on the seal page can (the result gives seal_url). " +
+      "For awaiting_user_input pass the value the user gave you (e.g. the OTP).",
     inputSchema: { type: "object", properties: { run_id: { type: "string" }, approve: { type: "boolean" }, value: { type: "string" } }, required: ["run_id"] },
   },
   {
@@ -132,14 +134,24 @@ function withDryRun(tool: Tool) {
   };
 }
 
+/** The dashboard page where the person seals a run (§19). */
+export const sealUrlOf = (runId: string) => `${(process.env.DASHBOARD_URL || "http://localhost:3000").replace(/\/+$/, "")}/seal/${encodeURIComponent(runId)}`;
+
 const reply = (r: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(r, null, 2) }] });
 
 /** Turn a run into the ToolCallResult the agent sees (01-CONTRACTS §12). */
-export function result(run: Run, tool?: Tool): ToolCallResult {
+export function result(run: Run & { sealUrl?: string }, tool?: Tool): ToolCallResult {
   const intent = (id?: string) => tool?.steps.find((s) => s.id === id)?.intent ?? id ?? "";
   const base = { run_id: run.id, status: run.status };
   switch (run.status) {
     case "awaiting_confirmation":
+      if (run.need?.kind === "confirmation" && run.need.seal === "human") {
+        const seal_url = run.sealUrl ?? sealUrlOf(run.id);
+        return { ...base, need: run.need, seal_url, message:
+          `Ready to: ${intent(run.need.stepId)}. Read these details to the user. Submitting needs the person's own approval. ` +
+          `Ask them to open ${seal_url} and approve with their fingerprint or face (check that the seal code there starts with ${run.need.digest?.slice(0, 8) ?? "the same characters"}). ` +
+          `Then call mcpify_get_run. You cannot approve this step yourself; approve=false still cancels.` };
+      }
       return { ...base, need: run.need, message:
         `Ready to: ${intent(run.need?.stepId)}. Read these details to the user and ask "Shall I go ahead?". ` +
         `Only if they clearly say yes, call mcpify_continue with approve=true; otherwise call it with approve=false.` };

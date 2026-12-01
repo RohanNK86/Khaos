@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SiteSchema, ToolSchema, type Site, type Tool } from "@mcpify/contracts";
@@ -48,7 +49,8 @@ export async function seedIfEmpty(store: Store, fx: () => Fixtures = () => loadF
   return true;
 }
 
-const isMain = import.meta.url === `file://${process.argv[1]}`;
+/** True when this file is the entry point (pathToFileURL: also correct on Windows). */
+const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   loadEnv();
   const { db, close } = await openDb();

@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { createMcpExpressApp } from "@modelcontextprotocol/sdk/server/express.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { Request, Response } from "express";
@@ -99,7 +100,8 @@ export function createMcpHttpApp(opts: McpHttpOptions = {}) {
   return { app, api, catalog };
 }
 
-const isMain = import.meta.url === `file://${process.argv[1]}`;
+/** True when this file is the entry point (pathToFileURL: also correct on Windows). */
+const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   try {
     process.loadEnvFile(p(".env"));

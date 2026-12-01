@@ -10,12 +10,14 @@ export function executedCommit(run: Run, tool: Tool): boolean {
 }
 
 /** Issue (or return the existing) signed receipt for a run. */
-export async function issueForRun(store: Store, signer: Signer, run: Run, tool: Tool, inputs: Record<string, unknown>): Promise<Receipt> {
+export async function issueForRun(
+  store: Store, signer: Signer, run: Run, tool: Tool, inputs: Record<string, unknown>, extra: { sealCredentialId?: string } = {},
+): Promise<Receipt> {
   const existing = await store.receiptOfRun(run.id);
   if (existing) return existing;
   if (!executedCommit(run, tool)) throw new HttpError(409, "receipts are only issued for succeeded runs that sent something (a commit step)");
   const site = await store.getSite(tool.siteId);
-  const receipt = await issueReceipt(signer, tool, run, inputs, site?.origin ?? "");
+  const receipt = await issueReceipt(signer, tool, run, inputs, site?.origin ?? "", extra);
   await store.saveReceipt(receipt);
   await store.audit({ siteId: tool.siteId, toolId: tool.id, runId: run.id, actor: "system", action: "receipt.issued", detail: receipt.id });
   return receipt;

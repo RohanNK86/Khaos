@@ -15,6 +15,13 @@
       "when": 1796054066087,
       "tag": "0001_hub",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796065112527,
+      "tag": "0002_seal",
+      "breakpoints": true
     }
   ]
 }

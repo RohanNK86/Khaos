@@ -17,6 +17,7 @@ x-public: &public
   PORTAL_SCHOLARSHIP_URL: https://scholarship.${DOMAIN}
   PORTAL_FEES_URL: https://fees.${DOMAIN}
   PORTAL_BUSPASS_URL: https://buspass.${DOMAIN}
+  PORTAL_SHOP_URL: https://shop.${DOMAIN}
   PORTAL_URL: https://scholarship.${DOMAIN}
   # A public box: no "sign in by name" (anyone could claim a maintainer's name). Use GitHub sign-in (infra/README.md).
   HUB_DEV_LOGIN: ${HUB_DEV_LOGIN:-0}

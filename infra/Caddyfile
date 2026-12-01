@@ -8,3 +8,5 @@ voice.{$DOMAIN}        { reverse_proxy voice:3100 }
 scholarship.{$DOMAIN}  { reverse_proxy portals:5101 }
 fees.{$DOMAIN}         { reverse_proxy portals:5102 }
 buspass.{$DOMAIN}      { reverse_proxy portals:5103 }
+# Portal 4: a fictional online store (shows MCPify on a non-government website)
+shop.{$DOMAIN}         { reverse_proxy portals:5104 }

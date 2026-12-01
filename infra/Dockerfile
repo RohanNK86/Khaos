@@ -9,4 +9,4 @@ RUN pnpm install --frozen-lockfile \
  && pnpm --filter @mcpify/agent-ready build \
  && pnpm --filter @mcpify/dashboard build
 ENV NODE_ENV=production HEADLESS=1
-EXPOSE 3000 3100 4000 4100 5101 5102 5103
+EXPOSE 3000 3100 4000 4100 5101 5102 5103 5104

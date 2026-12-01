@@ -4,10 +4,10 @@ Everything runs on one EC2 instance with Docker Compose: Postgres, API, MCP serv
 and Caddy (automatic HTTPS). **Laptops are not affected**: if the deployment fails, run `pnpm demo` locally as before.
 
 What the deploy does differently from a laptop (all in `infra/docker-compose.prod.yml`, nothing to edit):
-- every public URL comes from `DOMAIN` (`api.`, `mcp.`, `app.`, `hub.`, `scholarship.`, `fees.`, `buspass.`);
+- every public URL comes from `DOMAIN` (`api.`, `mcp.`, `app.`, `hub.`, `scholarship.`, `fees.`, `buspass.`, `shop.`);
 - the MCPify Hub is its own site at `https://hub.<DOMAIN>` (`HUB_HOST`): `/` shows the Hub with its own header, owner
   pages redirect to `https://app.<DOMAIN>`; the Hub sign-in cookie is shared by both (`HUB_COOKIE_DOMAIN`);
-- the seeded tools point at `https://scholarship.<DOMAIN>` etc. instead of `localhost:5101-5103` (`PORTAL_*_URL`);
+- the seeded tools point at `https://scholarship.<DOMAIN>` etc. instead of `localhost:5101-5104` (`PORTAL_*_URL`);
 - the Human Seal uses `app.<DOMAIN>` (passkeys need HTTPS; register again there on each laptop);
 - Hub sign-in by name is off (`HUB_DEV_LOGIN=0`): use GitHub sign-in (step 8);
 - Claude calls are capped per day (`LLM_DAILY_CALL_LIMIT`, default 300); past it the non-AI fallbacks answer;
@@ -18,7 +18,7 @@ What the deploy does differently from a laptop (all in `infra/docker-compose.pro
 2. **Server.** AWS Console → region **Mumbai (ap-south-1)** → EC2 → Launch instance: Ubuntu 24.04, **t3.large**,
    new key pair `mcpify.pem`, security group: SSH from *My IP*, HTTP + HTTPS from anywhere, **30 GB gp3**.
 3. **Fixed IP.** EC2 → Elastic IPs → Allocate → Associate with the instance.
-4. **DNS** (skip for sslip.io): A record `*` (or `api`, `mcp`, `app`, `hub`, `scholarship`, `fees`, `buspass`) → the Elastic IP.
+4. **DNS** (skip for sslip.io): A record `*` (or `api`, `mcp`, `app`, `hub`, `voice`, `scholarship`, `fees`, `buspass`, `shop`) → the Elastic IP.
 5. **Install.**
    ```bash
    chmod 400 mcpify.pem && ssh -i mcpify.pem ubuntu@<IP>
@@ -37,11 +37,13 @@ What the deploy does differently from a laptop (all in `infra/docker-compose.pro
      Every website's tools: `https://app.<DOMAIN>/sites` (owners) and `https://hub.<DOMAIN>/hub/sites` (everyone).
    - Claude: `claude mcp add --transport http mcpify https://mcp.<DOMAIN>/mcp`
    - Extension for the deployed portals (on a laptop):
-     `MCPIFY_DEMO_ORIGINS=https://scholarship.<DOMAIN>,https://fees.<DOMAIN>,https://buspass.<DOMAIN> MCPIFY_API_BASE=https://api.<DOMAIN> pnpm --filter @mcpify/extension build`
+     `MCPIFY_DEMO_ORIGINS=https://scholarship.<DOMAIN>,https://fees.<DOMAIN>,https://buspass.<DOMAIN>,https://shop.<DOMAIN> MCPIFY_API_BASE=https://api.<DOMAIN> pnpm --filter @mcpify/extension build`
      then Load unpacked `apps/extension/dist`. (A normal build stays on localhost.)
 
 ## Day to day (on the server)
-`./infra/deploy.sh status | logs | reset | update | down`: `reset` puts the demo tools back to v1 before a rehearsal;
+`./infra/deploy.sh status | logs | reset | hub-demo | update | down`: `reset` puts the demo tools back to v1 before a rehearsal;
+`hub-demo` (once) fills the Hub with 6 fictional users, 5 community tools (real health checks) and Q&A; add `meera` to
+`HUB_MAINTAINERS` first if the two read-only tools should show as verified;
 `update` pulls the latest `main` and rebuilds.
 
 ## Cost

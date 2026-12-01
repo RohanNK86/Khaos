@@ -5,6 +5,7 @@
 #   ./infra/deploy.sh logs     follow the logs (Ctrl+C to stop following)
 #   ./infra/deploy.sh update   git pull + rebuild + restart
 #   ./infra/deploy.sh reset    demo tools back to v1 (before every rehearsal)
+#   ./infra/deploy.sh hub-demo demo users, community tools and Q&A in the Hub (once; fictional data)
 #   ./infra/deploy.sh down     stop everything (data is kept)
 # If the deployment fails, nothing changes on the laptops: run `pnpm demo` there as usual (localhost).
 set -euo pipefail
@@ -27,7 +28,7 @@ check_env() {
 status() {
   "${COMPOSE[@]}" ps
   set -a; . ./.env; set +a
-  for u in "https://api.$DOMAIN/health" "https://app.$DOMAIN/" "https://hub.$DOMAIN/" "https://mcp.$DOMAIN/" "https://scholarship.$DOMAIN/" "https://fees.$DOMAIN/" "https://buspass.$DOMAIN/"; do
+  for u in "https://api.$DOMAIN/health" "https://app.$DOMAIN/" "https://hub.$DOMAIN/" "https://mcp.$DOMAIN/" "https://scholarship.$DOMAIN/" "https://fees.$DOMAIN/" "https://buspass.$DOMAIN/" "https://shop.$DOMAIN/"; do
     printf '%-45s %s\n' "$u" "$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$u" || echo down)"
   done
 }
@@ -38,6 +39,7 @@ case "${1:-}" in
   status) status ;;
   logs) "${COMPOSE[@]}" logs -f --tail=100 ;;
   reset) "${COMPOSE[@]}" exec api pnpm --filter @mcpify/api demo:reset ;;
+  hub-demo) "${COMPOSE[@]}" exec api pnpm --filter @mcpify/api hub:demo ;;
   down) "${COMPOSE[@]}" down ;;
-  *) sed -n '2,10p' "$0"; exit 1 ;;
+  *) sed -n '2,11p' "$0"; exit 1 ;;
 esac

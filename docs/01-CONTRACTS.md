@@ -465,3 +465,9 @@ Types: `packages/contracts/src/catalog.ts` (`AdoptBodySchema`, `AdoptResultSchem
 
 **Catalog.** `GET /sites/:id/catalog` → `SiteCatalog { site, official: { tool, mcpName, adoptedFrom? }[], community: HubListingView[] }`: latest version of every official tool (any status; `mcpName` = `mcpToolName`), and the Hub tools recorded for that site. Dashboard: `/sites` and `/sites/[id]` (owners, with "Add to my website"), `/hub/sites` ("Websites" tab, approved official + community).
 
+
+## 23. CAPTCHA pictures for people who cannot see the browser (v1.7, 1 Dec)
+- `Need` (`user_input`) gains `image?: boolean`: true when the run is waiting for a CAPTCHA and MCPify captured a picture of it (the element whose id/class/alt mentions "captcha", else the visible page).
+- `GET /runs/:id/need/image` → `image/png` while the run waits; **memory only**, never stored, 404 once answered or for other needs. The dashboard proxies it at `/api/runs/:id/need-image` (public URL for chat apps).
+- `ToolCallResult.image_url?`: `${DASHBOARD_URL}/api/runs/<run_id>/need-image`; the agent shows it to the person (WhatsApp bot: `IMAGE: <url>` line, see docs/WHATSAPP.md).
+- `pnpm whatsapp`: two Cloudflare quick tunnels (MCP :4100, dashboard :3000) + the stack with `DASHBOARD_URL` = the public dashboard URL, so seal links and CAPTCHA pictures open on a phone.

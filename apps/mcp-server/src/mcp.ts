@@ -207,6 +207,9 @@ function withDryRun(tool: Tool) {
 /** The dashboard page where the person seals a run (§21). */
 export const sealUrlOf = (runId: string) => `${(process.env.DASHBOARD_URL || "http://localhost:3000").replace(/\/+$/, "")}/seal/${encodeURIComponent(runId)}`;
 
+/** Public link to the CAPTCHA picture of a waiting run (served by the dashboard, which proxies the API). */
+export const needImageUrlOf = (runId: string) => `${(process.env.DASHBOARD_URL || "http://localhost:3000").replace(/\/+$/, "")}/api/runs/${encodeURIComponent(runId)}/need-image`;
+
 const reply = (r: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(r, null, 2) }] });
 
 /** Turn a run into the ToolCallResult the agent sees (01-CONTRACTS §12). */
@@ -225,9 +228,13 @@ export function result(run: Run & { sealUrl?: string }, tool?: Tool): ToolCallRe
       return { ...base, need: run.need, message:
         `Ready to: ${intent(run.need?.stepId)}. Read these details to the user and ask "Shall I go ahead?". ` +
         `Only if they clearly say yes, call mcpify_continue with approve=true; otherwise call it with approve=false.` };
-    case "awaiting_user_input":
-      return { ...base, need: run.need, message:
-        `${run.need?.kind === "user_input" ? run.need.prompt : ""} Ask the user for it and call mcpify_continue with value=<what they said>. Never guess it.` };
+    case "awaiting_user_input": {
+      const image_url = run.need?.kind === "user_input" && run.need.image ? needImageUrlOf(run.id) : undefined;
+      return { ...base, need: run.need, ...(image_url ? { image_url } : {}), message:
+        `${run.need?.kind === "user_input" ? run.need.prompt : ""} ` +
+        (image_url ? `Show the user the picture at image_url (it is the CAPTCHA on the page) and ask them to type the characters. ` : "") +
+        `Ask the user for it and call mcpify_continue with value=<what they said>. Never guess it.` };
+    }
     case "succeeded":
       return { ...base, outputs: run.outputs, receipt_id: run.receiptId, message:
         `Done. ${Object.entries(run.outputs).map(([k, v]) => `${k}: ${v}`).join(", ")}.` + (run.receiptId ? ` A signed receipt was issued (receipt_id ${run.receiptId}).` : "") };

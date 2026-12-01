@@ -51,6 +51,13 @@ export function runRoutes(app: FastifyInstance, { store, runs, hub }: Ctx): void
   /** Not in §11: requests the dry-run network guard blocked (live run view). */
   app.get("/runs/:id/blocked", async (req) => runs.blockedOf(parse(IdParams, req.params, "params").id));
 
+  /** v1.7: the CAPTCHA picture while the run waits for it (memory only; 404 once answered). */
+  app.get("/runs/:id/need/image", async (req, reply) => {
+    const png = runs.needImage(parse(IdParams, req.params, "params").id);
+    if (!png) throw new HttpError(404, "no picture: the run is not waiting for a CAPTCHA");
+    return reply.type("image/png").header("cache-control", "no-store").send(png);
+  });
+
   app.post("/runs/:id/continue", async (req) => {
     const { id } = parse(IdParams, req.params, "params");
     return runs.continue(id, parse(ContinueBody, req.body ?? {}));

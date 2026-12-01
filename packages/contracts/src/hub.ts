@@ -17,7 +17,14 @@ export const HUB_CREDITS = {
   fixAccepted: 30,
   /** Default reward for fulfilling a site request. */
   request: 25,
+  /** The asker accepted your answer. */
+  answerAccepted: 15,
+  /** Each star on your answer from another signed-in user (removed again on unstar). */
+  answerStar: 2,
 } as const;
+
+/** A question needs at least this many votes (stars + "I need this too") to be up next for an AI explainer video. */
+export const HUB_EXPLAINER_MIN_VOTES = 3;
 
 export const HubUserSchema = z.object({
   id: z.string(),
@@ -130,6 +137,83 @@ export const PublishBodySchema = z.object({
   requestId: z.string().optional(),
 });
 
+// ── Q&A + AI explainers (01-CONTRACTS §19) ─────────────────────────────────
+export const HubExplainerSceneSchema = z.object({
+  title: z.string().min(1).max(80),
+  /** Spoken (and captioned) text of the scene. */
+  narration: z.string().min(1).max(600),
+  bullets: z.array(z.string().min(1).max(120)).max(5),
+});
+
+/** How long a scene stays on screen in the explainer video: reading pace of its narration, 4–14 s. */
+export function explainerSceneSeconds(scene: { narration: string; bullets: string[] }): number {
+  const words = scene.narration.split(/\s+/).filter(Boolean).length + scene.bullets.join(" ").split(/\s+/).filter(Boolean).length * 0.3;
+  return Math.round(Math.min(14, Math.max(4, words / 2.5 + 1.5)) * 10) / 10;
+}
+
+export const HubExplainerSchema = z.object({
+  status: z.enum(["generating", "ready", "failed"]),
+  /** "ai": script written by Claude from the question + answers; "template": built without a model. */
+  scriptBy: z.enum(["ai", "template"]),
+  scenes: z.array(HubExplainerSceneSchema),
+  /** The recorded video (.webm) in the blob store: `GET /blobs/:id`. */
+  videoBlobId: z.string().optional(),
+  durationSec: z.number().optional(),
+  requestedBy: z.string(),
+  startedAt: z.string(),
+  readyAt: z.string().optional(),
+  error: z.string().optional(),
+});
+
+export const HubQuestionSchema = z.object({
+  id: z.string(),
+  /** "tutorial" = a request for a how-to; "question" = a normal question. */
+  kind: z.enum(["question", "tutorial"]),
+  title: z.string(),
+  body: z.string(),
+  author: z.string(),
+  toolId: z.string().optional(),
+  siteUrl: z.string().optional(),
+  tags: z.array(z.string()),
+  stars: z.number().int(),
+  /** "I need this too" votes. */
+  wants: z.number().int(),
+  /** stars + wants: decides which question gets the next AI explainer. */
+  votes: z.number().int(),
+  answers: z.number().int(),
+  acceptedAnswerId: z.string().optional(),
+  starredByMe: z.boolean(),
+  wantedByMe: z.boolean(),
+  /** The most-voted question without an explainer (at least HUB_EXPLAINER_MIN_VOTES votes). */
+  upNext: z.boolean(),
+  explainer: HubExplainerSchema.optional(),
+  createdAt: z.string(),
+});
+
+export const HubAnswerSchema = z.object({
+  id: z.string(),
+  questionId: z.string(),
+  author: z.string(),
+  body: z.string(),
+  stars: z.number().int(),
+  starredByMe: z.boolean(),
+  accepted: z.boolean(),
+  createdAt: z.string(),
+});
+
+export const HubThreadSchema = z.object({ question: HubQuestionSchema, answers: z.array(HubAnswerSchema) });
+
+export const QuestionBodySchema = z.object({
+  kind: z.enum(["question", "tutorial"]).default("question"),
+  title: z.string().trim().min(8).max(160),
+  body: z.string().trim().max(4000).default(""),
+  toolId: z.string().min(1).optional(),
+  siteUrl: z.string().url().optional(),
+  tags: z.array(z.string().min(1).max(30)).max(5).default([]),
+});
+
+export const AnswerBodySchema = z.object({ body: z.string().trim().min(2).max(4000) });
+
 export type HubUser = z.infer<typeof HubUserSchema>;
 export type HubHealth = z.infer<typeof HubHealthSchema>;
 export type HubListing = z.infer<typeof HubListingSchema>;
@@ -143,6 +227,12 @@ export type HubSession = z.infer<typeof HubSessionSchema>;
 export type HubAuthConfig = z.infer<typeof HubAuthConfigSchema>;
 export type HubMcpEntry = z.infer<typeof HubMcpEntrySchema>;
 export type PublishBody = z.infer<typeof PublishBodySchema>;
+export type HubExplainerScene = z.infer<typeof HubExplainerSceneSchema>;
+export type HubExplainer = z.infer<typeof HubExplainerSchema>;
+export type HubQuestion = z.infer<typeof HubQuestionSchema>;
+export type HubAnswer = z.infer<typeof HubAnswerSchema>;
+export type HubThread = z.infer<typeof HubThreadSchema>;
+export type QuestionBody = z.infer<typeof QuestionBodySchema>;
 
 /** MCP name of a community tool: `${slug}__${name}__${login}`, sanitised and cut to 64 chars so it never clashes with an official tool. */
 export function hubMcpToolName(site: Pick<Site, "slug">, tool: Pick<Tool, "name">, login: string): string {

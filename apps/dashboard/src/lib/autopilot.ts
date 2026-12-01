@@ -1,4 +1,4 @@
-/** Autopilot (01-CONTRACTS §19) shapes and API calls used by the dashboard. */
+/** Autopilot (01-CONTRACTS §21) shapes and API calls used by the dashboard. */
 import {
   CascadeRunSchema, CascadeSchema, PortalHealthSchema, ReceiptSchema, RunSchema,
   type Cascade, type CascadeRun, type PortalHealth, type Receipt, type Run,

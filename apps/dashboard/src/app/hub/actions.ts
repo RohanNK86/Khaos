@@ -91,6 +91,67 @@ export async function createRequest(_prev: ActionResult | null, form: FormData):
   });
 }
 
+// ── Q&A + AI explainers ────────────────────────────────────────────────────
+const qPaths = (id: string) => ["/hub/questions", `/hub/questions/${id}`, "/hub/me", "/hub/leaderboard"];
+
+export async function askQuestion(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  let id: string;
+  try {
+    const kind = text(form, "kind") === "tutorial" ? "tutorial" : "question";
+    const toolId = text(form, "toolId") || undefined;
+    const siteUrl = text(form, "siteUrl") || undefined;
+    const tags = text(form, "tags").split(",").map((t) => t.trim()).filter(Boolean);
+    id = (await hub.ask({ kind, title: text(form, "title"), body: text(form, "body"), tags, ...(toolId ? { toolId } : {}), ...(siteUrl ? { siteUrl } : {}) })).question.id;
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+  revalidatePath("/hub/questions");
+  redirect(`/hub/questions/${id}`);
+}
+
+export async function answerQuestion(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const id = text(form, "id");
+  return run(qPaths(id), async () => {
+    await hub.answer(id, text(form, "body"));
+    return "Answer posted";
+  });
+}
+
+export async function voteQuestion(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const id = text(form, "id");
+  const kind = text(form, "kind") === "want" ? "want" : "star";
+  const v = text(form, "on") === "1";
+  return run(qPaths(id), async () => {
+    await hub.vote(id, kind, v);
+    return v ? (kind === "star" ? "Starred" : "Noted: you need this too") : "Vote removed";
+  });
+}
+
+export async function starAnswer(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const qid = text(form, "questionId");
+  const v = text(form, "on") === "1";
+  return run(qPaths(qid), async () => {
+    await hub.starAnswer(text(form, "id"), v);
+    return v ? "Starred" : "Star removed";
+  });
+}
+
+export async function acceptAnswer(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const qid = text(form, "questionId");
+  return run(qPaths(qid), async () => {
+    await hub.accept(text(form, "id"));
+    return "Accepted";
+  });
+}
+
+export async function generateExplainer(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const id = text(form, "id");
+  return run(qPaths(id), async () => {
+    await hub.explainer(id);
+    return "Making the explainer video: this page updates when it is ready (about a minute)";
+  });
+}
+
 export async function rotateKey(_prev: ActionResult | null, _form: FormData): Promise<ActionResult> {
   return run(["/hub/me"], async () => {
     await hub.rotateKey();

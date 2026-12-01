@@ -204,7 +204,7 @@ function withDryRun(tool: Tool) {
   };
 }
 
-/** The dashboard page where the person seals a run (§19). */
+/** The dashboard page where the person seals a run (§21). */
 export const sealUrlOf = (runId: string) => `${(process.env.DASHBOARD_URL || "http://localhost:3000").replace(/\/+$/, "")}/seal/${encodeURIComponent(runId)}`;
 
 const reply = (r: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(r, null, 2) }] });

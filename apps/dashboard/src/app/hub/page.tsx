@@ -15,7 +15,7 @@ export default async function HubBrowse({ searchParams }: { searchParams: Promis
       <HubBar me={me} active="/hub" />
       <PageHeader
         title="Community tools"
-        subtitle="Anyone can record a government website once and publish it here as an MCP tool. Star what works, install it into your own MCP, propose fixes when a site changes."
+        subtitle="Anyone can record a website once and publish it here as an MCP tool. Star what works, install it into your own MCP, propose fixes when a site changes."
         actions={
           <Link href="/hub/publish" className="btn btn-primary no-underline">
             + Publish a tool

@@ -1,5 +1,5 @@
 /**
- * Human Seal (01-CONTRACTS §19): a commit step whose need has seal "human" only runs after a WebAuthn passkey
+ * Human Seal (01-CONTRACTS §21): a commit step whose need has seal "human" only runs after a WebAuthn passkey
  * (Touch ID, Windows Hello, a phone passkey) signs the exact preview digest. An agent cannot press Submit.
  */
 import { createHmac, randomBytes, randomUUID } from "node:crypto";

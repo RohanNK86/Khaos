@@ -6,9 +6,9 @@ const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const payload = (r: Omit<Receipt, "signature">) => Buffer.from(canonicalJson(r));
 
 export interface ReceiptExtras {
-  /** §19: the passkey that sealed the commit step. */
+  /** §21: the passkey that sealed the commit step. */
   sealCredentialId?: string;
-  /** §19: receiptHash() of the previous receipt, or "genesis" for the first. Part of the signed payload. */
+  /** §21: receiptHash() of the previous receipt, or "genesis" for the first. Part of the signed payload. */
   prevHash?: string;
 }
 
@@ -17,7 +17,7 @@ export const GENESIS = "genesis";
 /** sha256 hex of a receipt's canonical JSON, signature included (what the next receipt's prevHash points at). */
 export const receiptHash = (r: Receipt) => sha256(canonicalJson(r));
 
-/** Issue a signed receipt for a succeeded run (01-CONTRACTS §9, §19). */
+/** Issue a signed receipt for a succeeded run (01-CONTRACTS §9, §21). */
 export async function issueReceipt(
   signer: Signer, tool: Tool, run: Run, inputs: Record<string, unknown>, siteOrigin: string, extra: ReceiptExtras = {},
 ): Promise<Receipt> {

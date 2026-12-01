@@ -5,6 +5,7 @@ import { FsBlobStore, LocalEd25519Signer, type BlobStore, type Signer } from "@m
 import type { Ctx } from "./context.js";
 import { openDb } from "./db/client.js";
 import { installErrorHandling } from "./http.js";
+import { QaService } from "./hub/qa.js";
 import { HubService } from "./hub/service.js";
 import { HubStore } from "./hub/store.js";
 import { DATA, p } from "./paths.js";
@@ -12,6 +13,7 @@ import { CascadeManager } from "./cascades.js";
 import { agentRoutes } from "./routes/agent.js";
 import { autopilotRoutes } from "./routes/autopilot.js";
 import { blobRoutes } from "./routes/blobs.js";
+import { helpRoutes } from "./routes/help.js";
 import { hubRoutes } from "./routes/hub.js";
 import { receiptRoutes } from "./routes/receipts.js";
 import { registryRoutes } from "./routes/registry.js";
@@ -49,6 +51,8 @@ export interface ApiOptions {
   autopilot?: () => AutopilotFixtures;
   /** Portal Watchdog timer (ms; default 0 = off). The real server sets it from WATCHDOG_INTERVAL_MS. */
   watchdogIntervalMs?: number;
+  /** Hub explainer videos: scene length factor (tests use a small value). */
+  explainerSpeed?: number;
 }
 
 export interface Api {
@@ -71,6 +75,7 @@ export async function buildApp(ctx: Ctx, opts: Pick<ApiOptions, "logger" | "mcpi
   await blobRoutes(app, ctx);
   hubRoutes(app, ctx);
   agentRoutes(app);
+  helpRoutes(app);
   staticRoutes(app, opts.mcpifyJsPath);
   return app;
 }
@@ -92,7 +97,11 @@ export async function createApi(opts: ApiOptions = {}): Promise<Api> {
   const canaryRuns = new RunManager({ store, blobs, signer, headless: true, showActions: false, humanSeal: false });
   const watchdog = new Watchdog({ store, runs: canaryRuns, canaries: auto.canaries, realSites: process.env.WATCHDOG_REAL_SITES === "1" });
   watchdog.startTimer(opts.watchdogIntervalMs ?? 0);
-  const ctx: Ctx = { store, blobs, signer, runs, hub, hubService: new HubService(store, hub, runs, opts.hubAutoCheck ?? true), seal, cascades, schemes: auto.schemes, watchdog };
+  const ctx: Ctx = {
+    store, blobs, signer, runs, hub, hubService: new HubService(store, hub, runs, opts.hubAutoCheck ?? true),
+    qa: new QaService(store, hub, blobs, opts.explainerSpeed ?? 1),
+    seal, cascades, schemes: auto.schemes, watchdog,
+  };
   if (opts.selfRepair ?? process.env.MCPIFY_SELF_REPAIR !== "0") setRepairHandler(createSelfRepairHandler(store, blobs));
   const app = await buildApp(ctx, opts);
   return {

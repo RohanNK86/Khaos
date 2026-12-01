@@ -1,5 +1,5 @@
 /** Side panel UI: tools for the active tab, form, run timeline, pauses, outputs, chat, settings. */
-import { conceptLabel, prefillFor, profileValues, reusableValues, similarTools, type Need, type Run, type StepTrace, type Tool } from "@mcpify/contracts";
+import { SiteHelpAnswerSchema, conceptLabel, prefillFor, profileValues, reusableValues, similarTools, type Need, type Run, type StepTrace, type Tool } from "@mcpify/contracts";
 import type { FileBlob, NeedAnswer, RunHooks } from "@mcpify/engine";
 import { chatTurn, ChatUnavailable, type ChatMessage } from "./chat.js";
 import { executeRun, reportRun, type RunResult } from "./controller.js";
@@ -11,6 +11,8 @@ import { DEFAULT_API_BASE, loadAllTools, loadTools, type ToolSource } from "./to
 import { conflictsFor, radarViewModel } from "./radar-view.js";
 import { h, mount } from "./ui.js";
 import { chromeStorage, OpenVault, validPin, type Details } from "./vault.js";
+import { PROFILE_INTERESTS, suggestServices } from "./schemes.js";
+import { localAnswer, pagePassages, searchPassages, siteFaq, toolPassages, type Hit } from "./site-help.js";
 
 interface State {
   tabId: number | null;
@@ -46,6 +48,21 @@ interface State {
   allTools: Tool[];
   /** A suggested form on another site: opened once the tab has navigated there. */
   pending: { toolId: string; values: Details } | null;
+  /** Visible text of the page in the tab (for "Ask about this site" and the FAQ). */
+  pageText: string;
+  helpQuery: string;
+  help: Help | null;
+  /** FAQ items the user opened (kept across re-renders). */
+  faqOpen: Set<string>;
+}
+
+interface Help {
+  question: string;
+  loading: boolean;
+  answer: string | null;
+  /** "ai": written by MCPify's AI from the matches; "page": best matching sentences (no AI); "none": nothing found. */
+  by: "ai" | "page" | "none";
+  hits: Hit[];
 }
 
 const fixedTabId = Number(new URLSearchParams(location.search).get("tabId")) || null;
@@ -55,6 +72,7 @@ const s: State = {
   tab: "tools", dryRun: true, strictGuard: true, tool: null, values: {}, files: new Map(), errors: {}, running: false,
   traces: new Map(), need: null, blocked: [], result: null, runError: null, chat: [], chatLog: [], chatDisabled: null,
   hasVault: false, vault: null, vaultMsg: null, prefilled: new Set(), lastInputs: {}, allTools: [], pending: null,
+  pageText: "", helpQuery: "", help: null, faqOpen: new Set(),
 };
 let abort: AbortController | null = null;
 
@@ -68,7 +86,9 @@ async function refreshTab() {
   const changed = origin !== s.origin || tab?.id !== s.tabId;
   s.tabId = tab?.id ?? null;
   s.origin = origin;
+  void readPage().then((t) => { if (t !== s.pageText) { s.pageText = t; render(); } });
   if (!changed) return;
+  s.help = null;
   s.policy = policyFor(origin);
   s.dryRun = s.policy.dryRunDefault;
   // Strict network guard by default only on third-party sites; on our demo portals "Next" is a draft-saving POST
@@ -92,6 +112,13 @@ async function loadFile(ref: string): Promise<FileBlob> {
   if (!r?.ok) throw new Error(`choose the file "${ref}" in the form first`);
   const mime = ref.endsWith(".pdf") ? "application/pdf" : ref.endsWith(".png") ? "image/png" : "application/octet-stream";
   return { name: ref, mime, bytes: new Uint8Array(await r.arrayBuffer()) };
+}
+
+/** Visible text of the page (empty when the page cannot be read, e.g. no access yet). */
+async function readPage(): Promise<string> {
+  if (s.tabId === null || s.running) return "";
+  const driver = createRemoteDriver(chromeTransport(s.tabId), { banner: false, settleTimeoutMs: 2000 });
+  return Promise.race([driver.pageText(), new Promise<string>((r) => setTimeout(() => r(""), 4000))]).catch(() => "");
 }
 
 // ── running ──────────────────────────────────────────────────────────────────
@@ -204,12 +231,81 @@ function tabs() {
 
 function toolsView() {
   if (!s.origin) return h("section", { class: "card" }, "Open a website in this tab. If the page is not on localhost, click the MCPify icon on it to give access.");
-  if (!s.source.tools.length) return h("section", { class: "card" }, [h("p", {}, "No approved MCPify tools for this site yet."), h("p", { class: "muted" }, `Checked ${s.apiBase}/sites/manifest and the bundled demo tools.`)]);
   if (s.tool && !s.running && !s.result) return formView(s.tool);
-  return h("section", {}, s.source.tools.map((t) =>
-    h("button", { class: "tool", "data-testid": `tool-${t.name}`, disabled: s.running, onclick: () => { openForm(t); render(); } }, [
-      h("span", {}, t.title), h("small", {}, t.description),
-    ])));
+  const list = s.source.tools.length
+    ? h("section", {}, s.source.tools.map((t) =>
+      h("button", { class: "tool", "data-testid": `tool-${t.name}`, disabled: s.running, onclick: () => { openForm(t); render(); } }, [
+        h("span", {}, t.title), h("small", {}, t.description),
+      ])))
+    : h("section", { class: "card" }, [h("p", {}, "No approved MCPify tools for this site yet."), h("p", { class: "muted" }, `Checked ${s.apiBase}/sites/manifest and the bundled demo tools.`)]);
+  return h("div", {}, [askCard(), list, faqCard()]);
+}
+
+// ── ask about this site + FAQ ────────────────────────────────────────────────
+async function ask(question: string) {
+  s.help = { question, loading: true, answer: null, by: "none", hits: [] };
+  render();
+  const fresh = await readPage();
+  if (fresh) s.pageText = fresh;
+  const hits = searchPassages(question, [...toolPassages(s.source.tools), ...pagePassages(s.pageText)], 8);
+  let answer: string | null = null;
+  let by: Help["by"] = "none";
+  if (hits.length) {
+    try {
+      const r = await fetch(`${s.apiBase}/help/ask`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ origin: s.origin, question, passages: hits.map((x) => x.passage) }),
+      });
+      const parsed = r.ok ? SiteHelpAnswerSchema.safeParse(await r.json()) : null;
+      if (parsed?.success) {
+        answer = parsed.data.answer;
+        by = "ai";
+        const used = new Set(parsed.data.sources);
+        if (used.size) hits.sort((a, b) => Number(used.has(b.passage.id)) - Number(used.has(a.passage.id)));
+      }
+    } catch {
+      // API down: answer locally below
+    }
+    if (!answer) { answer = localAnswer(question, hits); by = "page"; }
+  }
+  if (s.help?.question === question) s.help = { question, loading: false, answer, by, hits: hits.slice(0, 3) };
+  render();
+}
+
+function askCard() {
+  const help = s.help;
+  const label = help?.by === "ai" ? "AI answer from this page and its tools" : "Best match on this page";
+  return h("section", { class: "card ask", "data-testid": "ask" }, [
+    h("h3", {}, "Ask about this site"),
+    h("form", { class: "row", onsubmit: (e: Event) => { e.preventDefault(); if (s.helpQuery.trim().length > 1) void ask(s.helpQuery.trim()); } }, [
+      h("input", { "data-testid": "ask-input", type: "search", placeholder: "e.g. What documents do I need?", value: s.helpQuery, oninput: (e: Event) => { s.helpQuery = (e.target as HTMLInputElement).value; } }),
+      h("button", { type: "submit", class: "primary", "data-testid": "ask-btn", disabled: help?.loading === true }, help?.loading ? "…" : "Ask"),
+    ]),
+    help && !help.loading
+      ? help.answer
+        ? h("div", { class: "answer", "data-testid": "help-answer", "data-by": help.by }, [
+          h("small", { class: "muted" }, label), h("p", {}, help.answer),
+          help.hits.length ? h("details", {}, [
+            h("summary", {}, "Where this comes from"),
+            h("ul", { class: "sources" }, help.hits.map((x) => h("li", {}, [h("b", {}, x.passage.source === "tool" ? "MCPify tool: " : "This page: "), x.passage.text.length > 220 ? `${x.passage.text.slice(0, 219)}…` : x.passage.text]))),
+          ]) : null,
+        ])
+        : h("p", { class: "muted", "data-testid": "help-answer", "data-by": "none" }, "Not found on this page. Try other words, or look for the site's Help or Contact page.")
+      : null,
+    h("p", { class: "muted tiny" }, "Answers use only this page and the site's MCPify tools. Your question and the matching parts of the page may go to MCPify's AI with emails and phone numbers removed; your form values never do."),
+  ]);
+}
+
+function faqCard() {
+  const faq = siteFaq(s.source.site, s.source.tools, s.pageText);
+  if (!faq.length) return null;
+  return h("section", { class: "card faq", "data-testid": "faq" }, [
+    h("h3", {}, "FAQ about this site"),
+    ...faq.map((x) => h("details", {
+      "data-faq": x.q, open: s.faqOpen.has(x.q),
+      ontoggle: (e: Event) => { if ((e.target as HTMLDetailsElement).open) s.faqOpen.add(x.q); else s.faqOpen.delete(x.q); },
+    }, [h("summary", {}, x.q), h("p", {}, x.a)])),
+  ]);
 }
 
 /** Open a tool's form: defaults, then saved details (if unlocked), then values carried over from the previous form. */
@@ -544,7 +640,8 @@ function detailsSection() {
   const note = h("p", { class: "muted" }, "Encrypted with your PIN, stored only in this browser, never sent to MCPify or the AI.");
   if (!s.hasVault) return h("div", { "data-testid": "details" }, [head, note, h("p", {}, "Nothing saved yet. When a form finishes you can choose to save your details.")]);
   if (!s.vault) return h("div", { "data-testid": "details" }, [head, note, unlockCard("Enter your PIN to see or change them.", () => undefined)]);
-  const entries = Object.entries(s.vault.details);
+  const details = s.vault.details;
+  const entries = Object.entries(details).filter(([key]) => !key.startsWith("profile:"));
   return h("div", { "data-testid": "details" }, [
     head, note,
     entries.length
@@ -552,7 +649,7 @@ function detailsSection() {
         h("td", {}, conceptLabel(c)), h("td", { "data-detail": c }, v),
         h("td", {}, h("button", { onclick: async () => { await s.vault!.forget(c); render(); } }, "Forget")),
       ])))
-      : h("p", {}, "No details saved."),
+      : h("p", {}, "No form details saved yet."),
     h("div", { class: "row" }, [
       h("button", { "data-testid": "lock", onclick: () => { s.vault = null; s.prefilled.clear(); render(); } }, "Lock"),
       h("button", {
@@ -564,6 +661,31 @@ function detailsSection() {
         },
       }, "Delete all"),
     ]),
+    profileInterests(details),
+  ]);
+}
+
+function profileInterests(details: Details) {
+  const selected = Object.fromEntries(PROFILE_INTERESTS.map(({ key }) => [key, details[key] === "yes"])) as Record<string, boolean>;
+  return h("section", { class: "profile-interests", "data-testid": "profile-interests" }, [
+    h("h3", {}, "Find services for me"),
+    h("p", { class: "muted" }, "Choose what applies to you. These choices stay in your encrypted details and are used only in this browser."),
+    ...PROFILE_INTERESTS.map(({ key, label }) => h("label", { class: "row" }, [
+      h("input", { type: "checkbox", checked: selected[key], "data-profile-interest": key,
+        onchange: (e: Event) => { selected[key] = (e.target as HTMLInputElement).checked; } }),
+      label,
+    ])),
+    h("button", { "data-testid": "save-interests", onclick: async () => {
+      await s.vault!.merge(Object.fromEntries(PROFILE_INTERESTS.map(({ key }) => [key, selected[key] ? "yes" : "no"])), "typed");
+      render();
+    } }, "Save my choices"),
+    h("h3", {}, "Possible services"),
+    h("p", { class: "muted" }, "Suggestions are based on your saved details here. Check eligibility and current dates on each official site."),
+    ...suggestServices(details).map((item) => h("div", { class: "service-suggestion" }, [
+      h("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, item.title),
+      h("small", {}, item.reason),
+    ])),
+    suggestServices(details).length ? null : h("p", { class: "muted" }, "Save a choice above or student details from a form to see suggestions."),
   ]);
 }
 

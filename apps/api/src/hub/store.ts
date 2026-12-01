@@ -1,14 +1,17 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import type { HubHealth, HubUser } from "@mcpify/contracts";
+import type { HubExplainer, HubHealth, HubUser } from "@mcpify/contracts";
 import type { Db } from "../db/client.js";
-import { hubCredits, hubFixes, hubInstalls, hubListings, hubRequests, hubSessions, hubStars, hubUsers, runs } from "../db/schema.js";
+import { hubAnswers, hubCredits, hubFixes, hubInstalls, hubListings, hubQuestions, hubRequests, hubSessions, hubStars, hubUsers, hubVotes, runs } from "../db/schema.js";
 
 export type UserRow = typeof hubUsers.$inferSelect;
 export type ListingRow = typeof hubListings.$inferSelect;
 export type FixRow = typeof hubFixes.$inferSelect;
 export type RequestRow = typeof hubRequests.$inferSelect;
 export type CreditRow = typeof hubCredits.$inferSelect;
+export type QuestionRow = typeof hubQuestions.$inferSelect;
+export type AnswerRow = typeof hubAnswers.$inferSelect;
+export type VoteKind = "star" | "want";
 
 /** Runs that count as "used successfully". */
 const USED = ["succeeded", "dry_run_complete"];
@@ -176,11 +179,65 @@ export class HubStore {
   }
 
   async requests(): Promise<RequestRow[]> {
-    return this.db.select().from(hubRequests).orderBy(hubRequests.status, desc(hubRequests.createdAt));
+    // "open" sorts after "fulfilled", so descending puts open requests first
+    return this.db.select().from(hubRequests).orderBy(desc(hubRequests.status), desc(hubRequests.createdAt));
   }
 
   async fulfilRequest(id: string, toolId: string): Promise<void> {
     await this.db.update(hubRequests).set({ status: "fulfilled", fulfilledBy: toolId }).where(eq(hubRequests.id, id));
+  }
+
+  // ── questions, answers, votes ──────────────────────────────────────────────
+  async insertQuestion(row: Omit<QuestionRow, "createdAt" | "acceptedAnswerId" | "explainer">): Promise<QuestionRow> {
+    const [r] = await this.db.insert(hubQuestions).values(row).returning();
+    return r!;
+  }
+
+  async question(id: string): Promise<QuestionRow | undefined> {
+    return (await this.db.select().from(hubQuestions).where(eq(hubQuestions.id, id)))[0];
+  }
+
+  async questions(): Promise<QuestionRow[]> {
+    return this.db.select().from(hubQuestions).orderBy(desc(hubQuestions.createdAt));
+  }
+
+  async setAccepted(questionId: string, answerId: string | null): Promise<void> {
+    await this.db.update(hubQuestions).set({ acceptedAnswerId: answerId }).where(eq(hubQuestions.id, questionId));
+  }
+
+  async setExplainer(questionId: string, explainer: HubExplainer): Promise<void> {
+    await this.db.update(hubQuestions).set({ explainer }).where(eq(hubQuestions.id, questionId));
+  }
+
+  async insertAnswer(row: Omit<AnswerRow, "createdAt">): Promise<AnswerRow> {
+    const [r] = await this.db.insert(hubAnswers).values(row).returning();
+    return r!;
+  }
+
+  async answer(id: string): Promise<AnswerRow | undefined> {
+    return (await this.db.select().from(hubAnswers).where(eq(hubAnswers.id, id)))[0];
+  }
+
+  async answersOf(questionId: string): Promise<AnswerRow[]> {
+    return this.db.select().from(hubAnswers).where(eq(hubAnswers.questionId, questionId)).orderBy(hubAnswers.createdAt);
+  }
+
+  async answerCounts(): Promise<Map<string, number>> {
+    return counts(await this.db.select({ k: hubAnswers.questionId, n: sql<number>`count(*)::int` }).from(hubAnswers).groupBy(hubAnswers.questionId));
+  }
+
+  async setVote(userId: string, targetId: string, kind: VoteKind, on: boolean): Promise<void> {
+    if (on) await this.db.insert(hubVotes).values({ userId, targetId, kind }).onConflictDoNothing();
+    else await this.db.delete(hubVotes).where(and(eq(hubVotes.userId, userId), eq(hubVotes.targetId, targetId), eq(hubVotes.kind, kind)));
+  }
+
+  async voteCounts(kind: VoteKind): Promise<Map<string, number>> {
+    return counts(await this.db.select({ k: hubVotes.targetId, n: sql<number>`count(*)::int` }).from(hubVotes).where(eq(hubVotes.kind, kind)).groupBy(hubVotes.targetId));
+  }
+
+  async votedBy(userId: string, kind: VoteKind): Promise<Set<string>> {
+    const rows = await this.db.select().from(hubVotes).where(and(eq(hubVotes.userId, userId), eq(hubVotes.kind, kind)));
+    return new Set(rows.map((r) => r.targetId));
   }
 
   // ── credits ────────────────────────────────────────────────────────────────

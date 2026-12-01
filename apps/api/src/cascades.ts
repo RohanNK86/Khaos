@@ -1,5 +1,5 @@
 /**
- * Life-event cascades (01-CONTRACTS §19): one sentence starts several forms in order. Each step is a normal run
+ * Life-event cascades (01-CONTRACTS §21): one sentence starts several forms in order. Each step is a normal run
  * (so every commit still waits for the person's seal); a finished step's details and outputs prefill the next one.
  * Cascade runs live in memory; their runs are stored like any other run.
  */

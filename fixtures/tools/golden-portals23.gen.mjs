@@ -198,7 +198,7 @@ const renewPass = {
   ],
   createdAt: NOW,
   updatedAt: NOW,
-  // Autopilot v1.5 (§19). Amounts are demo data.
+  // Autopilot v1.6 (§21). Amounts are demo data.
   eligibility: [{ op: "age_between", min: 16, max: 25, label: "Student pass for ages 16 to 25" }],
   benefit: { amountInr: 3600, per: "year", label: "Student concession on the bus pass", demoData: true },
 };

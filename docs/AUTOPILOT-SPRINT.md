@@ -65,7 +65,7 @@ apps/portals: M11 hidden injection, M12 decoy submit, /__lab/inject
 
 ## 3. Contract additions (v1.5) — Subhash writes these first (A1)
 
-Add to `packages/contracts/src/schemas.ts` and document as **§19 Autopilot (v1.5, 1 Dec)** in `docs/01-CONTRACTS.md`. Everything is **optional** so old tools and fixtures stay valid.
+Add to `packages/contracts/src/schemas.ts` and document as **§21 Autopilot (v1.6, 1 Dec)** (§19–§20 went to Hub Q&A and site help on main) in `docs/01-CONTRACTS.md`. Everything is **optional** so old tools and fixtures stay valid.
 
 ```ts
 // ── Eligibility and benefit (on Tool) ─────────────────────────────────────────
@@ -128,7 +128,7 @@ export const PortalHealthSchema = z.object({
 });
 ```
 
-New HTTP endpoints (all in `apps/api`, documented in §19):
+New HTTP endpoints (all in `apps/api`, documented in §21):
 
 | Method | Path | Body / query | Returns |
 |---|---|---|---|
@@ -176,7 +176,7 @@ Folder ownership is unchanged from `CLAUDE.md`. The one new package, `packages/a
 **Do**
 - Add every schema in §3 to `packages/contracts/src/schemas.ts`, export inferred types (`EligibilityRule`, `Benefit`, `Cascade`, `CascadeRun`, `PortalHealth`).
 - Add `previewDigest({ runId, stepId, toolId, toolVersion, preview })` to `packages/contracts/src/helpers.ts`: `sha256` hex of `canonicalJson(...)`. Use `globalThis.crypto.subtle` so it runs in Node **and** in the extension (make it `async`).
-- Write §19 in `docs/01-CONTRACTS.md` with the tables in §3.
+- Write §21 in `docs/01-CONTRACTS.md` with the tables in §3.
 - Append rows A1–A13 to `docs/STATUS.md` (status ⬜, owner as in §4).
 
 **Acceptance**

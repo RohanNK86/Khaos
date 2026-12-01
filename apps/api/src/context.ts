@@ -1,6 +1,7 @@
 import type { SchemeListing } from "@mcpify/autopilot";
 import type { BlobStore, Signer } from "@mcpify/storage";
 import type { CascadeManager } from "./cascades.js";
+import type { QaService } from "./hub/qa.js";
 import type { HubService } from "./hub/service.js";
 import type { HubStore } from "./hub/store.js";
 import type { RunManager } from "./runs/run-manager.js";
@@ -21,4 +22,5 @@ export interface Ctx {
   /** Listing-only schemes shown on the Radar (fixtures/schemes.json, demo data). */
   schemes: SchemeListing[];
   watchdog: Watchdog;
+  qa: QaService;
 }

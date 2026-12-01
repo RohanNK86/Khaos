@@ -100,7 +100,7 @@ const apply = {
   ],
   createdAt: NOW,
   updatedAt: NOW,
-  // Autopilot v1.5 (§19): who qualifies and what it is worth. Amounts are demo data.
+  // Autopilot v1.6 (§21): who qualifies and what it is worth. Amounts are demo data.
   eligibility: [
     { op: "lte", concept: "annual_income", value: 250000, label: "Family income up to ₹2,50,000" },
     { op: "in", concept: "category", values: ["OBC", "SC", "ST"], label: "OBC, SC or ST category (the portal has no EWS option)" },

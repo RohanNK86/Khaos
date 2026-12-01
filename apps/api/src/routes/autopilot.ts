@@ -6,7 +6,7 @@ import { IdParams, parse } from "../http.js";
 
 const Details = z.record(z.string().max(64), z.string().max(500));
 
-/** Radar and life-event cascades (01-CONTRACTS §19). */
+/** Radar and life-event cascades (01-CONTRACTS §21). */
 export function autopilotRoutes(app: FastifyInstance, { store, cascades, schemes, watchdog }: Ctx): void {
   /** Portal Weather: latest canary health per approved tool. */
   app.get("/watchdog", async () => watchdog.list());

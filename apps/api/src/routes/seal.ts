@@ -10,7 +10,7 @@ const Credential = z.object({ id: z.string().min(1), rawId: z.string().min(1), t
 const RegisterVerify = z.union([z.object({ user: User, response: Credential }), Credential.transform((response) => ({ user: "demo", response }))]);
 const SealBody = z.union([z.object({ code: z.string().min(1).max(12) }), Credential]);
 
-/** Human Seal (01-CONTRACTS §19). */
+/** Human Seal (01-CONTRACTS §21). */
 export function sealRoutes(app: FastifyInstance, { runs, seal, store }: Ctx): void {
   app.get("/seal/status", async () => seal.status());
 

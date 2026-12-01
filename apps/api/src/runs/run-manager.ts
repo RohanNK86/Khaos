@@ -43,7 +43,7 @@ export interface RunManagerDeps {
   headless?: boolean;
   /** Highlight + pause on each action so a live audience can follow (default: when headed). */
   showActions?: boolean;
-  /** Human Seal (§19): commit steps of non-dry runs need a passkey seal (default: env HUMAN_SEAL=1). */
+  /** Human Seal (§21): commit steps of non-dry runs need a passkey seal (default: env HUMAN_SEAL=1). */
   humanSeal?: boolean;
   /** Where the person seals a run (dashboard page). */
   sealUrl?: (runId: string) => string;

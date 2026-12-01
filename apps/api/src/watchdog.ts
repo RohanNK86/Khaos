@@ -1,5 +1,5 @@
 /**
- * Portal Watchdog (01-CONTRACTS §19): canary DRY runs of every approved official tool, one at a time, with obviously
+ * Portal Watchdog (01-CONTRACTS §21): canary DRY runs of every approved official tool, one at a time, with obviously
  * fake inputs. Self-repair fixes small portal changes before a citizen meets them; the latest health per tool is kept
  * in memory for the Portal Weather board. A canary never sends anything: every run here is a dry run.
  */

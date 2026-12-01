@@ -17,6 +17,12 @@ pnpm --filter @mcpify/extension build        # → apps/extension/dist
 Settings tab: the API base (default `http://localhost:4000`). When the API is down, the panel falls back
 to the golden tools bundled from `fixtures/tools` for the demo portal origins.
 
+In Settings, unlock **My saved details** and choose student, farm land, or career interests under
+**Find services for me**. These choices are stored in the existing encrypted vault. The extension
+suggests official portals locally: National Scholarship Portal, PM-KISAN, and National Career Service.
+The suggestions do not establish eligibility; each portal has its own current criteria and dates.
+No profile data is sent to these sites unless the citizen chooses to visit and enter it there.
+
 ## How a run works
 ```
 side panel (engine: runTool)  ──chrome.tabs.sendMessage──►  content script (DomDriver + IN_PAGE_JS)  ──►  page

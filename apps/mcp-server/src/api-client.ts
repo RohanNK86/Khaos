@@ -31,7 +31,7 @@ export class ApiClient {
   approveTool = (id: string) => this.req("POST", `/tools/${enc(id)}/approve`, ToolSchema);
 
   startRun = (body: { toolId: string; inputs: Record<string, unknown>; mode: "owner"; dryRun: boolean }) => this.req("POST", "/runs", RunSchema, body);
-  /** A refused approve=true on a sealed step returns the unchanged run plus `sealUrl` (§19). */
+  /** A refused approve=true on a sealed step returns the unchanged run plus `sealUrl` (§21). */
   continueRun = (id: string, answer: { approve?: boolean; value?: string }) => this.req("POST", `/runs/${enc(id)}/continue`, RunSchema.extend({ sealUrl: z.string().optional() }), answer);
   cancelRun = (id: string) => this.req("POST", `/runs/${enc(id)}/cancel`, RunSchema, {});
   getRun = (id: string) => this.req("GET", `/runs/${enc(id)}`, RunSchema);
@@ -39,7 +39,7 @@ export class ApiClient {
   blocked = (id: string): Promise<BlockedRequest[]> =>
     this.req("GET", `/runs/${enc(id)}/blocked`, z.array(z.object({ method: z.string(), url: z.string(), at: z.string() })));
 
-  /** §19 autopilot. `details` are the person's own data: only sent to our API, never logged. */
+  /** §21 autopilot. `details` are the person's own data: only sent to our API, never logged. */
   radar = (details: Record<string, string>) => this.req("POST", "/radar", RadarResultSchema, { details });
   matchCascade = (text: string) => this.req("POST", "/cascades/match", z.object({ cascade: CascadeSchema.optional(), confidence: z.number() }), { text });
   startCascade = (id: string, details: Record<string, string>, dryRun: boolean) => this.req("POST", `/cascades/${enc(id)}/start`, CascadeRunSchema, { details, dryRun });

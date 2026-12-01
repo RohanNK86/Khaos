@@ -12,7 +12,7 @@ export function executedCommit(run: Run, tool: Tool): boolean {
 /** Receipts are issued one at a time so each one chains to the one before it (no forks). */
 let issuing: Promise<unknown> = Promise.resolve();
 
-/** Issue (or return the existing) signed receipt for a run, chained to the latest receipt (§19). */
+/** Issue (or return the existing) signed receipt for a run, chained to the latest receipt (§21). */
 export function issueForRun(
   store: Store, signer: Signer, run: Run, tool: Tool, inputs: Record<string, unknown>, extra: { sealCredentialId?: string } = {},
 ): Promise<Receipt> {

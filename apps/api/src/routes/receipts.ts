@@ -17,7 +17,7 @@ export function receiptRoutes(app: FastifyInstance, { store, signer, runs }: Ctx
     return issueForRun(store, signer, run, tool, runs.inputsOf(runId) ?? run.inputsRedacted);
   });
 
-  /** §19: walk the whole chain; with ?receiptId= also say where that receipt sits in it (1 = oldest). */
+  /** §21: walk the whole chain; with ?receiptId= also say where that receipt sits in it (1 = oldest). */
   app.get("/receipts/chain/verify", async (req) => {
     const { receiptId } = parse(z.object({ receiptId: z.string().optional() }), req.query, "query");
     const all = await store.receiptsOldestFirst();

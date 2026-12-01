@@ -7,6 +7,8 @@ import {
   HubLeaderSchema,
   HubListingViewSchema,
   HubMeSchema,
+  HubQuestionSchema,
+  HubThreadSchema,
   HubRequestSchema,
   HubSessionSchema,
   type HubMe,
@@ -65,6 +67,19 @@ export const hub = {
   requests: () => call(HubRequestSchema.array(), "GET", "/hub/requests"),
   createRequest: (body: { siteUrl: string; title: string; detail: string }) => call(HubRequestSchema, "POST", "/hub/requests", body),
   leaderboard: () => call(HubLeaderSchema.array(), "GET", "/hub/leaderboard"),
+
+  questions: (q: { q?: string; sort?: string; kind?: string; toolId?: string } = {}) => {
+    const s = new URLSearchParams(Object.entries(q).filter((e): e is [string, string] => Boolean(e[1]))).toString();
+    return call(HubQuestionSchema.array(), "GET", `/hub/questions${s ? `?${s}` : ""}`);
+  },
+  thread: (id: string) => call(HubThreadSchema, "GET", `/hub/questions/${enc(id)}`),
+  ask: (body: { kind: "question" | "tutorial"; title: string; body: string; toolId?: string; siteUrl?: string; tags: string[] }) =>
+    call(HubThreadSchema, "POST", "/hub/questions", body),
+  answer: (id: string, body: string) => call(HubThreadSchema, "POST", `/hub/questions/${enc(id)}/answers`, { body }),
+  vote: (id: string, kind: "star" | "want", v: boolean) => call(HubThreadSchema, "POST", `/hub/questions/${enc(id)}/vote`, { kind, on: v }),
+  starAnswer: (id: string, v: boolean) => call(HubThreadSchema, "POST", `/hub/answers/${enc(id)}/star`, on(v)),
+  accept: (id: string) => call(HubThreadSchema, "POST", `/hub/answers/${enc(id)}/accept`, {}),
+  explainer: (id: string) => call(HubThreadSchema, "POST", `/hub/questions/${enc(id)}/explainer`, {}),
 };
 
 /** The signed-in user, or undefined (also when the session expired or the API is down). */

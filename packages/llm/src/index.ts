@@ -99,11 +99,16 @@ export async function createMessage(params: Omit<Anthropic.MessageCreateParamsNo
   return msg;
 }
 
-/** Strip things that look like secrets or personal identifiers before text goes to the LLM. */
-export function redactForLlm(text: string): string {
+/** Strip personal identifiers (emails, Aadhaar-like and phone numbers, PAN) but keep other numbers (fees, years, dates). */
+export function redactPersonal(text: string): string {
   return text
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[email]")
     .replace(/\b\d{4}\s?\d{4}\s?\d{4}\b/g, "[aadhaar]")
     .replace(/(\+91[\s-]?)?\b[6-9]\d{9}\b/g, "[phone]")
-    .replace(/\b\d{4,8}\b/g, "[number]");
+    .replace(/\b[A-Z]{5}\d{4}[A-Z]\b/g, "[pan]");
+}
+
+/** Strip things that look like secrets or personal identifiers before text goes to the LLM (also every 4-8 digit number). */
+export function redactForLlm(text: string): string {
+  return redactPersonal(text).replace(/\b\d{4,8}\b/g, "[number]");
 }

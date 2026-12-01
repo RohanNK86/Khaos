@@ -1,11 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { HubHealth, HubListingView, HubMe } from "@mcpify/contracts";
+import type { HubHealth, HubListingView, HubMe, HubQuestion } from "@mcpify/contracts";
+import { formatTime } from "../lib/format";
 import { logout } from "../app/hub/actions";
 
 const TABS = [
   ["/hub", "Browse"],
   ["/hub/publish", "Publish"],
+  ["/hub/questions", "Q&A"],
   ["/hub/requests", "Requests"],
   ["/hub/leaderboard", "Leaderboard"],
   ["/hub/me", "My MCP"],
@@ -126,5 +128,46 @@ export function NeedsApi({ children }: { children?: ReactNode }) {
       <p className="font-display text-xl">The Hub needs the MCPify API</p>
       <p className="mt-1">Start it with <code>pnpm demo:all</code> (or set API_URL). {children}</p>
     </div>
+  );
+}
+
+/** One question in the Q&A list: votes, title, kind, answers, explainer state. */
+export function QuestionRow({ q }: { q: HubQuestion }) {
+  return (
+    <article className={`card flex gap-4 ${q.upNext ? "border-accent" : ""}`}>
+      <div className="flex w-16 shrink-0 flex-col items-center gap-1 text-center text-sm">
+        <span className="text-2xl font-bold">{q.votes}</span>
+        <span>votes</span>
+        <span className={`badge ${q.answers ? (q.acceptedAnswerId ? "bg-green-300" : "bg-white") : "bg-yellow-200"}`}>
+          {q.acceptedAnswerId ? "✔ " : ""}
+          {q.answers} ans
+        </span>
+      </div>
+      <div className="min-w-0 flex-1">
+        <Link href={`/hub/questions/${q.id}`} className="font-display text-lg underline">
+          {q.title}
+        </Link>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          <QuestionBadges q={q} />
+          {q.tags.map((t) => (
+            <span key={t} className="badge bg-cream">#{t}</span>
+          ))}
+          <span className="ml-auto">
+            ★ {q.stars} · 🙋 {q.wants} · @{q.author} · {formatTime(q.createdAt)}
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function QuestionBadges({ q }: { q: HubQuestion }) {
+  return (
+    <>
+      <span className={`badge ${q.kind === "tutorial" ? "bg-sky-200" : "bg-white"}`}>{q.kind === "tutorial" ? "tutorial request" : "question"}</span>
+      {q.upNext && <span className="badge bg-orange">🎬 up next for AI video</span>}
+      {q.explainer?.status === "generating" && <span className="badge bg-blue-200">🎬 making video…</span>}
+      {q.explainer?.status === "ready" && <span className="badge bg-green-300">🎬 video ready</span>}
+    </>
   );
 }

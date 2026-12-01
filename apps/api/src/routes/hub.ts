@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { PublishBodySchema, type HubMe, type HubSession } from "@mcpify/contracts";
+import { AnswerBodySchema, PublishBodySchema, QuestionBodySchema, type HubMe, type HubSession } from "@mcpify/contracts";
 import type { Ctx } from "../context.js";
 import { HttpError, IdParams, parse } from "../http.js";
 import { LOGIN_RE, OneTimeCodes, authConfig, githubAuthorizeUrl, githubProfile, hubEnv, isMaintainer, mustViewer, tokenOf, viewerOf } from "../hub/auth.js";
@@ -13,10 +13,17 @@ const DecideBody = z.object({ accept: z.boolean() });
 const RequestBody = z.object({ siteUrl: z.string().url(), title: z.string().min(3).max(120), detail: z.string().max(1000).default("") });
 const DevLoginBody = z.object({ login: z.string().regex(LOGIN_RE, "letters, digits and dashes only (max 39)") });
 const TicketBody = z.object({ ticket: z.string().min(1) });
+const QuestionQuery = z.object({
+  q: z.string().optional(),
+  sort: z.enum(["top", "new", "unanswered"]).optional(),
+  kind: z.enum(["question", "tutorial"]).optional(),
+  toolId: z.string().optional(),
+});
+const VoteBody = z.object({ kind: z.enum(["star", "want"]), on: z.boolean().default(true) });
 const CallbackQuery = z.object({ code: z.string().min(1), state: z.string().min(1) });
 
 /** MCPify Hub (01-CONTRACTS §17). Reads are public; writes need `authorization: Bearer <session token>`. */
-export function hubRoutes(app: FastifyInstance, { hub, hubService: svc }: Ctx): void {
+export function hubRoutes(app: FastifyInstance, { hub, hubService: svc, qa }: Ctx): void {
   const states = new OneTimeCodes<true>(10 * 60_000);
   const tickets = new OneTimeCodes<HubSession>(2 * 60_000);
 
@@ -98,6 +105,28 @@ export function hubRoutes(app: FastifyInstance, { hub, hubService: svc }: Ctx): 
   app.get("/hub/requests", async () => svc.requests());
 
   app.post("/hub/requests", async (req) => svc.createRequest(await mustViewer(hub, req), parse(RequestBody, req.body)));
+
+  // ── Q&A + AI explainers (§19) ──────────────────────────────────────────────
+  app.get("/hub/questions", async (req) => qa.list(await viewerOf(hub, req), parse(QuestionQuery, req.query, "query")));
+
+  app.post("/hub/questions", async (req) => qa.ask(await mustViewer(hub, req), parse(QuestionBodySchema, req.body)));
+
+  app.get("/hub/questions/:id", async (req) => qa.thread(await viewerOf(hub, req), parse(IdParams, req.params, "params").id));
+
+  app.post("/hub/questions/:id/answers", async (req) =>
+    qa.answer(await mustViewer(hub, req), parse(IdParams, req.params, "params").id, parse(AnswerBodySchema, req.body).body));
+
+  app.post("/hub/questions/:id/vote", async (req) => {
+    const { kind, on } = parse(VoteBody, req.body);
+    return qa.voteQuestion(await mustViewer(hub, req), parse(IdParams, req.params, "params").id, kind, on);
+  });
+
+  app.post("/hub/questions/:id/explainer", async (req) => qa.generateExplainer(await mustViewer(hub, req), parse(IdParams, req.params, "params").id));
+
+  app.post("/hub/answers/:id/star", async (req) =>
+    qa.starAnswer(await mustViewer(hub, req), parse(IdParams, req.params, "params").id, parse(OnBody, req.body ?? {}).on));
+
+  app.post("/hub/answers/:id/accept", async (req) => qa.accept(await mustViewer(hub, req), parse(IdParams, req.params, "params").id));
 
   app.get("/hub/leaderboard", async () => svc.leaderboard());
 

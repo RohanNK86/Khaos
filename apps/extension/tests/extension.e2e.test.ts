@@ -25,6 +25,7 @@ let sw: Worker;
 let extId: string;
 let dir: string;
 const reports: Run[] = [];
+const asked: { origin: string; question: string; passages: { id: string; source: string; text: string }[] }[] = [];
 
 const inputs: Record<string, string | number | boolean> = {
   applicant_name: "Asha Demo", date_of_birth: "2005-04-12", gender: "Female", mobile: "9876543210",
@@ -60,6 +61,12 @@ function stubApi(): Server {
     if (url.pathname === "/runs/report" && req.method === "POST") {
       reports.push(JSON.parse(await readBody(req)) as Run);
       return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ id: `rep-${reports.length}` }));
+    }
+    if (url.pathname === "/help/ask" && req.method === "POST") {
+      const body = JSON.parse(await readBody(req)) as (typeof asked)[number];
+      asked.push(body);
+      if (!body.question.includes("income")) return res.writeHead(503, { "content-type": "application/json" }).end(JSON.stringify({ error: "no model" }));
+      return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ answer: "Stub AI: keep your income certificate ready.", sources: [body.passages[0]!.id], grounded: true }));
     }
     if (url.pathname === "/agent/step") return res.writeHead(503, { "content-type": "application/json" }).end(JSON.stringify({ error: "no model" }));
     res.writeHead(404).end();
@@ -195,6 +202,15 @@ test("saved details: opt-in save with a PIN (encrypted), similar form opens pre-
   expect(stored).not.toContain("Asha");
   expect(stored).not.toContain("9876543210");
 
+  await panel.getByTestId("tab-settings").click();
+  await expect.poll(() => panel.getByTestId("profile-interests").textContent()).toMatch(/National Scholarship Portal/);
+  await panel.locator('[data-profile-interest="profile:farmer"]').check();
+  await panel.locator('[data-profile-interest="profile:job_seeker"]').check();
+  await panel.getByTestId("save-interests").click();
+  await expect.poll(() => panel.getByTestId("profile-interests").textContent()).toMatch(/PM-KISAN.*National Career Service/s);
+  expect(JSON.stringify(await sw.evaluate(() => chrome.storage.local.get(null)))).not.toContain("profile:farmer");
+  await panel.getByTestId("tab-tools").click();
+
   // similar form on the same site: status check reuses the date of birth
   const similar = panel.getByTestId("similar");
   await expect.poll(() => similar.textContent()).toMatch(/Reuses: Date of birth.*still needs: Application ID/);
@@ -254,6 +270,38 @@ test("demo origin, dry run off: full run with confirmations and the OTP/CAPTCHA 
   await site.close();
   await panel.close();
 }, 120_000);
+
+test("ask about this site: local answer without AI, AI answer when the API has one, FAQ from the tools and the page", async () => {
+  const { site, panel } = await openPanel(`${demoBase}/`);
+  const faq = panel.getByTestId("faq");
+  await expect.poll(() => faq.textContent()).toMatch(/What do I need for/);
+  expect(await faq.textContent()).toMatch(/Is my data sent anywhere\?/);
+  await panel.locator("[data-faq] summary").first().click();
+  await expect.poll(() => panel.locator("[data-faq] p").first().isVisible()).toBe(true);
+
+  const answer = panel.getByTestId("help-answer");
+  await panel.getByTestId("ask-input").fill("What is the last date to apply?");
+  await panel.getByTestId("ask-btn").click();
+  await expect.poll(() => answer.getAttribute("data-by")).toBe("page");
+  expect(await answer.textContent()).toMatch(/31-12-2026/); // read from the page through the content script
+  expect(asked.at(-1)).toMatchObject({ origin: demoBase, question: "What is the last date to apply?" });
+
+  await panel.getByTestId("ask-input").fill("What documents do I need to upload?");
+  await panel.getByTestId("ask-btn").click();
+  await expect.poll(async () => (await answer.textContent()) ?? "").toMatch(/income certificate/i);
+  expect(asked.at(-1)!.passages.some((p) => p.source === "tool")).toBe(true);
+
+  await panel.getByTestId("ask-input").fill("is there an income limit?");
+  await panel.getByTestId("ask-btn").click();
+  await expect.poll(() => answer.getAttribute("data-by")).toBe("ai");
+  expect(await answer.textContent()).toMatch(/Stub AI: keep your income certificate ready/);
+
+  await panel.getByTestId("ask-input").fill("zebra quantum");
+  await panel.getByTestId("ask-btn").click();
+  await expect.poll(() => answer.getAttribute("data-by")).toBe("none");
+  await site.close();
+  await panel.close();
+}, 60_000);
 
 test("chat mode is disabled with a message when /agent/step returns 503", async () => {
   const { site, panel } = await openPanel(`${demoBase}/status`);

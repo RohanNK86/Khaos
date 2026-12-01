@@ -5,7 +5,7 @@ import { CascadeRunSchema, CascadeSchema, NeedSchema, PortalHealthSchema, Receip
 const TOOLS = new URL("../../../fixtures/tools/", import.meta.url);
 const fixtureTools = () => readdirSync(TOOLS).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(new URL(f, TOOLS), "utf8")) as Record<string, unknown>);
 
-describe("contracts v1.5 (§19 Autopilot)", () => {
+describe("contracts v1.6 (§21 Autopilot)", () => {
   test("every fixture tool still parses", () => {
     const tools = fixtureTools();
     expect(tools.length).toBeGreaterThan(0);

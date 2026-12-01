@@ -92,7 +92,7 @@ export const StepContractSchema = z
 // ── 6. Tool and Site ─────────────────────────────────────────────────────────
 export const JsonSchemaSchema = z.record(z.string(), z.unknown());
 
-// ── 19. Autopilot (v1.5): eligibility, benefit and application window on a Tool ──
+// ── 21. Autopilot (v1.6): eligibility, benefit and application window on a Tool ──
 export const EligibilityRuleSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("lte"), concept: z.string(), value: z.number(), label: z.string() }),
   z.object({ op: z.literal("gte"), concept: z.string(), value: z.number(), label: z.string() }),
@@ -198,7 +198,7 @@ export const StepTraceSchema = z.object({
   durationMs: z.number(),
   error: z.string().optional(),
   evidenceBlobId: z.string().optional(),
-  /** v1.5: instruction-like text seen on the page (reported only; never changes what the engine does). */
+  /** v1.6: instruction-like text seen on the page (reported only; never changes what the engine does). */
   warnings: z.array(z.string()).optional(),
 });
 
@@ -209,9 +209,9 @@ export const NeedSchema = z.discriminatedUnion("kind", [
     kind: z.literal("confirmation"),
     stepId: z.string(),
     preview: z.array(PreviewItemSchema),
-    /** v1.5: sha256 hex of canonicalJson({ runId, stepId, toolId, toolVersion, preview }) (see previewDigest). */
+    /** v1.6: sha256 hex of canonicalJson({ runId, stepId, toolId, toolVersion, preview }) (see previewDigest). */
     digest: z.string().optional(),
-    /** v1.5: "human" = only a passkey seal may approve this step. */
+    /** v1.6: "human" = only a passkey seal may approve this step. */
     seal: z.enum(["any", "human"]).optional(),
   }),
   z.object({
@@ -253,9 +253,9 @@ export const ReceiptSchema = z.object({
   issuedAt: z.string(),
   signature: z.string(),
   keyId: z.string(),
-  /** v1.5: the passkey that sealed the commit step. */
+  /** v1.6: the passkey that sealed the commit step. */
   sealCredentialId: z.string().optional(),
-  /** v1.5: sha256 hex of the previous receipt's canonicalJson (incl. its signature), or "genesis". */
+  /** v1.6: sha256 hex of the previous receipt's canonicalJson (incl. its signature), or "genesis". */
   prevHash: z.string().optional(),
 });
 
@@ -303,11 +303,11 @@ export const ToolCallResultSchema = z.object({
   error: z.string().optional(),
   /** After a finished run: other forms that ask for the same details (§18). `tool` is the MCP tool name. */
   suggestions: z.array(z.object({ tool: z.string(), title: z.string(), reuses: z.array(z.string()), still_needed: z.array(z.string()) })).optional(),
-  /** v1.5: where the person approves a sealed step with their passkey. */
+  /** v1.6: where the person approves a sealed step with their passkey. */
   seal_url: z.string().optional(),
 });
 
-// ── 19. Autopilot (v1.5): cascades and watchdog ─────────────────────────────
+// ── 21. Autopilot (v1.6): cascades and watchdog ─────────────────────────────
 export const CascadeSchema = z.object({
   id: z.string(),
   title: z.string(),

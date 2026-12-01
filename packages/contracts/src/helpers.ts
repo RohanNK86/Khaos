@@ -91,7 +91,7 @@ export interface PreviewDigestInput {
   preview: PreviewItem[];
 }
 
-/** What a Human Seal signs (§19): sha256 hex of the canonical JSON of the exact preview of one commit step in one run. */
+/** What a Human Seal signs (§21): sha256 hex of the canonical JSON of the exact preview of one commit step in one run. */
 export function previewDigest(d: PreviewDigestInput): Promise<string> {
   const { runId, stepId, toolId, toolVersion, preview } = d;
   return sha256Hex(canonicalJson({ runId, stepId, toolId, toolVersion, preview }));

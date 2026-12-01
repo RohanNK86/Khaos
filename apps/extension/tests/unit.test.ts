@@ -237,5 +237,5 @@ test("all tools for suggestions: API list first, bundled tools when the API is d
   const ok = (async () => new Response(JSON.stringify([tool, { bad: true }]))) as unknown as typeof fetch;
   expect((await loadAllTools("http://api", ok)).map((t) => t.id)).toEqual([tool.id]);
   const down = (async () => { throw new Error("down"); }) as unknown as typeof fetch;
-  expect((await loadAllTools("http://api", down)).map((t) => t.name).sort()).toEqual(["apply_scholarship", "check_application_status"]);
+  expect((await loadAllTools("http://api", down)).map((t) => t.name).sort()).toEqual(["apply_scholarship", "check_application_status", "check_dues", "pay_semester_fee", "renew_bus_pass"]);
 });

@@ -1,7 +1,7 @@
 // Builds dist/mcpify.js: one IIFE with the engine core, the DomDriver and the WebMCP adapter.
 import { build } from "esbuild";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** Read IN_PAGE_JS from the engine so the bundle can inline it as code (no eval: CSP-safe). */
 export async function inPageSource() {
@@ -35,4 +35,4 @@ export async function buildMcpifyJs({ minify = true, outfile = fileURLToPath(new
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await buildMcpifyJs();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await buildMcpifyJs();

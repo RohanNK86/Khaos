@@ -3,7 +3,7 @@ import { build } from "esbuild";
 import { copyFile, mkdir, readdir, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -49,4 +49,4 @@ export async function buildExtension({ outdir = here("./dist"), extraDemoOrigins
   return outdir;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) console.log(`built ${await buildExtension()}`);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) console.log(`built ${await buildExtension()}`);

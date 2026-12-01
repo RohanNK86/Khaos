@@ -1,6 +1,9 @@
 import { SiteSchema, ToolSchema, type Site, type Tool } from "@mcpify/contracts";
 import applyScholarship from "../../../fixtures/tools/scholarship.apply_scholarship.v1.json";
 import checkStatus from "../../../fixtures/tools/scholarship.check_application_status.v1.json";
+import renewBusPass from "../../../fixtures/tools/buspass.renew_bus_pass.v1.json";
+import checkDues from "../../../fixtures/tools/fees.check_dues.v1.json";
+import payFee from "../../../fixtures/tools/fees.pay_semester_fee.v1.json";
 import sites from "../../../fixtures/sites.json";
 
 export const DEFAULT_API_BASE = "http://localhost:4000";
@@ -52,5 +55,6 @@ export async function loadAllTools(apiBase: string, f: typeof fetch = fetch): Pr
   } catch {
     // API down: fall through
   }
-  return [applyScholarship, checkStatus].map((t) => ToolSchema.parse(t) as Tool);
+  // every golden tool, so similar forms and the on-device Radar still work offline
+  return [applyScholarship, checkStatus, payFee, checkDues, renewBusPass].map((t) => ToolSchema.parse(t) as Tool);
 }

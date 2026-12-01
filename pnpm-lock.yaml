@@ -115,6 +115,9 @@ importers:
 
   apps/extension:
     dependencies:
+      '@mcpify/autopilot':
+        specifier: workspace:^
+        version: link:../../packages/autopilot
       '@mcpify/contracts':
         specifier: workspace:^
         version: link:../../packages/contracts

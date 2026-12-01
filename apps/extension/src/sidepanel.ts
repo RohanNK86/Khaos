@@ -8,6 +8,7 @@ import { createGuard, guardRuleId, type BlockedRequest } from "./guard.js";
 import { effectiveSafety, originOf, policyFor, type DryRunPolicy } from "./policy.js";
 import { chromeTransport, createRemoteDriver } from "./remote-driver.js";
 import { DEFAULT_API_BASE, loadAllTools, loadTools, type ToolSource } from "./tools-source.js";
+import { conflictsFor, radarViewModel } from "./radar-view.js";
 import { h, mount } from "./ui.js";
 import { chromeStorage, OpenVault, validPin, type Details } from "./vault.js";
 
@@ -17,7 +18,7 @@ interface State {
   policy: DryRunPolicy;
   apiBase: string;
   source: ToolSource;
-  tab: "tools" | "chat" | "settings";
+  tab: "tools" | "radar" | "chat" | "settings";
   dryRun: boolean;
   strictGuard: boolean;
   tool: Tool | null;
@@ -134,6 +135,7 @@ async function startRun(tool: Tool, inputs: Record<string, unknown>): Promise<Ru
 }
 
 function submitForm(tool: Tool) {
+  if (openConflicts(tool).length) return render(); // the person picks the right value first
   const { inputs, errors } = coerceInputs(formFields(tool), s.values);
   s.errors = errors;
   if (Object.keys(errors).length) return render();
@@ -164,7 +166,8 @@ async function sendChat(text: string) {
 
 // ── views ────────────────────────────────────────────────────────────────────
 function view(): Node[] {
-  return [header(), safetyCard(), tabs(), s.tab === "tools" ? toolsView() : s.tab === "chat" ? chatView() : settingsView(), ...(s.running || s.result || s.runError ? [runView()] : [])];
+  const body = s.tab === "tools" ? toolsView() : s.tab === "radar" ? radarTab() : s.tab === "chat" ? chatView() : settingsView();
+  return [header(), safetyCard(), tabs(), body, ...(s.running || s.result || s.runError ? [runView()] : [])];
 }
 
 function header() {
@@ -196,7 +199,7 @@ function safetyCard() {
 function tabs() {
   const tab = (id: State["tab"], label: string) =>
     h("button", { "aria-pressed": String(s.tab === id), "data-testid": `tab-${id}`, onclick: () => { s.tab = id; render(); } }, label);
-  return h("nav", { class: "tabs" }, [tab("tools", "Tools"), tab("chat", "Chat"), tab("settings", "Settings")]);
+  return h("nav", { class: "tabs" }, [tab("tools", "Tools"), tab("radar", "Radar"), tab("chat", "Chat"), tab("settings", "Settings")]);
 }
 
 function toolsView() {
@@ -266,6 +269,7 @@ function formView(t: Tool) {
     h("h2", {}, t.title),
     h("p", { class: "muted" }, t.description),
     s.hasVault && !s.vault ? unlockCard("Unlock your saved details to fill this form faster.", () => fillOpenForm()) : null,
+    ...openConflicts(t).map(conflictCard),
     s.prefilled.size ? h("p", { class: "ok", "data-testid": "prefilled" }, `${s.prefilled.size} field${s.prefilled.size === 1 ? "" : "s"} filled from your details. Check them before you run.`) : null,
     h("form", { onsubmit: (e: Event) => { e.preventDefault(); submitForm(t); } }, [
       ...formFields(t).map((f) => h("label", { class: "field" }, [
@@ -276,7 +280,7 @@ function formView(t: Tool) {
         s.errors[f.key] ? h("span", { class: "err" }, s.errors[f.key]!) : null,
       ])),
       h("div", { class: "row" }, [
-        h("button", { type: "submit", class: "primary", "data-testid": "run" }, effectiveSafety(s.policy, { dryRun: s.dryRun, strictGuard: s.strictGuard }).dryRun ? "Dry run in this tab" : "Run in this tab"),
+        h("button", { type: "submit", class: "primary", "data-testid": "run", disabled: openConflicts(t).length > 0 }, effectiveSafety(s.policy, { dryRun: s.dryRun, strictGuard: s.strictGuard }).dryRun ? "Dry run in this tab" : "Run in this tab"),
         h("button", { type: "button", onclick: () => { s.tool = null; render(); } }, "Back"),
       ]),
     ]),
@@ -390,7 +394,7 @@ function saveCard(tool: Tool, run: Run) {
           s.hasVault = true;
         }
       }
-      await s.vault!.merge(toSave);
+      await s.vault!.merge(toSave, "run", tool.name);
       s.vaultMsg = `Saved ${Object.keys(toSave).length} detail${Object.keys(toSave).length === 1 ? "" : "s"} on this device.`;
     } catch (e) {
       s.vaultMsg = e instanceof Error ? e.message : String(e);
@@ -407,6 +411,63 @@ function saveCard(tool: Tool, run: Run) {
     ]),
     s.vaultMsg ? h("p", { class: s.vaultMsg.startsWith("Saved") ? "ok" : "err", "data-testid": "vault-msg" }, s.vaultMsg) : null,
   ]);
+}
+
+// ── conflicts (vault v2) ─────────────────────────────────────────────────────
+/** Conflicting saved details this form would be filled with. */
+function openConflicts(t: Tool) {
+  if (!s.vault) return [];
+  const concepts = reusableConcepts(t, [...s.prefilled]);
+  return conflictsFor(s.vault.history, concepts);
+}
+
+function reusableConcepts(t: Tool, keys: string[]): string[] {
+  const filled = new Set(keys);
+  return Object.entries(s.vault?.details ?? {}).filter(([c]) => Object.keys(prefillFor(t, { [c]: s.vault!.details[c]! })).some((k) => filled.has(k))).map(([c]) => c);
+}
+
+/** "Your name is “R. Kumar” on one form and “Ravi Kumar” on another…" with one button per value. */
+function conflictCard(c: ReturnType<typeof openConflicts>[number]) {
+  const pick = async (value: string) => {
+    await s.vault!.resolve(c.concept, value);
+    if (s.tool) for (const [k, v] of Object.entries(prefillFor(s.tool, { [c.concept]: value }))) s.values[k] = v;
+    render();
+  };
+  return h("section", { class: "card conflict", "data-testid": "conflict", "data-concept": c.concept }, [
+    h("p", {}, c.message),
+    h("div", { class: "row" }, c.values.map((p) =>
+      h("button", { "data-pick": p.value, onclick: () => void pick(p.value) }, [p.value, h("small", { class: "muted" }, ` (${p.source}${p.sourceRef ? `, ${p.sourceRef}` : ""})`)]))),
+  ]);
+}
+
+// ── radar (on this device) ───────────────────────────────────────────────────
+function radarTab() {
+  const head = h("h2", {}, "What you may be owed");
+  if (!s.hasVault) return h("section", { class: "card", "data-testid": "radar" }, [head, h("p", {}, "Save your details after a form first. The Radar then works out, on this device, every form you qualify for.")]);
+  if (!s.vault) return h("section", { class: "card", "data-testid": "radar" }, [head, unlockCard("Unlock your saved details to see the Radar.", () => undefined)]);
+  const vm = radarViewModel(s.vault.details, s.allTools);
+  return h("section", { class: "card", "data-testid": "radar" }, [
+    head,
+    h("p", { class: "ok", "data-testid": "radar-note" }, vm.note),
+    h("div", { class: "radar-total" }, [h("small", {}, "Unclaimed every year"), h("b", { "data-testid": "radar-total" }, vm.total), h("small", {}, `+ ${vm.nearby} within reach · demo data`)]),
+    ...vm.lanes.map((lane) => h("div", { class: "lane" }, [
+      h("h3", {}, lane.title),
+      ...lane.cards.map((c) => h("div", { class: `radar-card ${lane.title === "Eligible" ? "yes" : lane.title === "Almost" ? "near" : "no"}`, "data-radar": c.toolId }, [
+        h("div", { class: "row" }, [h("b", {}, c.title), c.amount ? h("span", { class: "badge" }, c.amount) : null, c.demoData ? h("span", { class: "badge demo" }, "demo data") : null]),
+        c.gap ? h("p", { class: "gap" }, c.gap) : null,
+        h("ul", {}, c.reasons.map((r) => h("li", {}, r))),
+        c.window ? h("small", { class: "muted" }, c.window) : null,
+        c.canFill ? h("button", { class: "primary", "data-testid": `radar-fill-${c.toolId}`, onclick: () => void fillFromRadar(c.toolId) }, "Fill and review") : null,
+      ])),
+    ])),
+  ]);
+}
+
+/** Open the form prefilled from the saved details (navigating the tab when it is on another site). */
+async function fillFromRadar(toolId: string) {
+  const target = s.allTools.find((t) => t.id === toolId);
+  if (!target || !s.vault) return;
+  await openSuggested(target, s.vault.details);
 }
 
 // ── similar forms ────────────────────────────────────────────────────────────

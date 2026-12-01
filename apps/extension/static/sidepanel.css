@@ -24,6 +24,15 @@ label.field small{display:block;font-weight:400;color:var(--muted)}
 input,select,textarea{width:100%;font:inherit;padding:7px 9px;border:2px solid var(--ink);border-radius:6px;background:var(--paper);margin-top:3px}
 input[type=checkbox]{width:auto;margin-right:6px;transform:scale(1.2)}
 .err{color:var(--bad);font-size:12px;font-weight:700}
+.conflict{background:#fff4b8}
+.radar-total{display:flex;flex-direction:column;background:var(--ink);color:var(--cream);border-radius:8px;padding:10px 12px;margin:8px 0}
+.radar-total b{font-family:"Archivo Black","Arial Black",sans-serif;font-size:28px}
+.lane h3{margin:10px 0 6px}
+.radar-card{border:2px solid var(--ink);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--paper)}
+.radar-card.yes{background:#d9f5dc}.radar-card.near{background:#ffe2c2}.radar-card.no{background:#eee}
+.radar-card ul{margin:6px 0;padding-left:18px;font-size:13px}
+.radar-card .gap{margin:4px 0;font-weight:700}
+.badge.demo{background:#fff4b8}
 ol.timeline{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
 ol.timeline li{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:4px 6px;border:2px solid transparent;border-radius:6px}
 ol.timeline li .dot{flex:0 0 12px;height:12px;margin-top:3px;border:2px solid var(--ink);border-radius:50%;background:var(--paper)}

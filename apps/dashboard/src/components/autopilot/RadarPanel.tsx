@@ -54,7 +54,7 @@ export function RadarPanel({ personas, persona, onPersona }: { personas: Persona
       {error && <p className="font-bold text-red-700" role="alert">{error}</p>}
       {result && (
         <>
-          <div className="border-[3px] border-ink bg-ink px-4 py-3 text-cream">
+          <div className="border border-line bg-ink px-4 py-3 text-cream">
             <div className="text-sm font-bold uppercase tracking-wide">Unclaimed every year</div>
             <RupeeCounter value={result.unclaimedInr} className="font-display text-5xl" />
             <div className="mt-1 text-sm">+ {inr(result.almostInr)} within reach · demo data</div>
@@ -97,7 +97,7 @@ function RadarCard({ item, tone, details }: { item: RadarItem; tone: string; det
   }
 
   return (
-    <li className={`border-[3px] border-ink p-3 ${tone}`}>
+    <li className={`border border-line p-3 ${tone}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="font-bold leading-tight">{item.title}</div>
         {item.benefitInr !== undefined && <div className="whitespace-nowrap font-display text-lg">{inr(item.benefitInr)}<span className="font-body text-xs">/yr</span></div>}

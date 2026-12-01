@@ -10,7 +10,7 @@ export function MissionControl({ personas, liveUrl }: { personas: Persona[]; liv
   const [persona, setPersona] = useState<Persona | undefined>(personas[0]);
   const [active, setActive] = useState(false);
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(340px,1fr)_minmax(460px,1.5fr)_minmax(300px,0.9fr)]">
+    <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(320px,1fr)_minmax(440px,1.5fr)_minmax(280px,0.9fr)]">
       <RadarPanel personas={personas} persona={persona} onPersona={setPersona} />
       <LifeEventPanel details={persona?.details ?? {}} personaName={persona?.name} liveUrl={liveUrl} onActive={setActive} />
       <FeedPanel active={active} />

@@ -120,7 +120,7 @@ export function SealApprove({ initial, status }: { initial: RunDetail; status: S
           <p className="mt-2 text-xl">{t("intro", lang)}</p>
           <p className="mt-3 text-lg font-bold">{tool?.title}{intent ? <span className="font-normal"> · {intent}</span> : null}</p>
 
-          <dl className="mt-5 divide-y-2 divide-dashed divide-neutral-300 border-[3px] border-ink bg-cream">
+          <dl className="mt-5 divide-y divide-hair border border-line bg-cream">
             {need.preview.map((p) => (
               <div key={p.label} className="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-[2fr_3fr]">
                 <dt className="text-base font-bold">{label(p.label, lang)}</dt>
@@ -129,7 +129,7 @@ export function SealApprove({ initial, status }: { initial: RunDetail; status: S
             ))}
           </dl>
 
-          <div className="mt-6 flex flex-wrap items-center gap-4 border-[3px] border-ink bg-white px-4 py-3">
+          <div className="mt-6 flex flex-wrap items-center gap-4 border border-line bg-white px-4 py-3">
             <div>
               <div className="text-sm font-bold uppercase tracking-wide">{t("sealCode", lang)}</div>
               <div className="whitespace-nowrap font-mono text-3xl font-bold tracking-[0.15em] sm:text-4xl">{sealCode(need.digest)}</div>
@@ -138,7 +138,7 @@ export function SealApprove({ initial, status }: { initial: RunDetail; status: S
           </div>
 
           {fallback ? (
-            <div className="mt-6 border-[3px] border-dashed border-ink bg-yellow-100 p-4">
+            <div className="mt-6 border border-dashed border-line bg-yellow-100 p-4">
               <p className="font-bold">Fallback, not a passkey</p>
               <p className="mt-1">This laptop has no fingerprint or face sign-in. Type this code to approve: <span className="font-mono text-2xl font-bold">{fallback.code}</span></p>
               <div className="mt-3 flex flex-wrap gap-3">
@@ -154,7 +154,7 @@ export function SealApprove({ initial, status }: { initial: RunDetail; status: S
                 </button>
               )}
               {hasPassword && (
-                <form className="flex flex-col gap-2 border-[3px] border-ink bg-white p-3" onSubmit={(e) => { e.preventDefault(); void sendPassword(); }}>
+                <form className="flex flex-col gap-2 border border-line bg-white p-3" onSubmit={(e) => { e.preventDefault(); void sendPassword(); }}>
                   <label className="text-base font-bold" htmlFor="seal-password">{showPasskey ? "Or approve with your seal password" : "Approve with your seal password"}</label>
                   <div className="flex flex-wrap gap-3">
                     <input id="seal-password" className="input min-w-0 flex-1 text-xl" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -171,7 +171,7 @@ export function SealApprove({ initial, status }: { initial: RunDetail; status: S
               )}
             </div>
           )}
-          {error && <p className="mt-4 border-[3px] border-ink bg-red-200 p-3 font-bold" role="alert">{error}</p>}
+          {error && <p className="mt-4 border border-line bg-red-200 p-3 font-bold" role="alert">{error}</p>}
         </section>
       ) : run.status === "succeeded" ? (
         <section className="card bg-green-200 text-center">

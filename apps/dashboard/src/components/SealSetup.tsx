@@ -39,7 +39,7 @@ export function SealSetup({ initial }: { initial: SealStatus }) {
           Choose one way to approve, or both.
         </p>
 
-        <div className="mt-6 border-[3px] border-ink bg-white p-4">
+        <div className="mt-6 border border-line bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-2xl font-bold">1. Fingerprint / face</h2>
             <span className="badge bg-white text-base" aria-live="polite">{status.registered} passkey{status.registered === 1 ? "" : "s"} registered</span>
@@ -52,7 +52,7 @@ export function SealSetup({ initial }: { initial: SealStatus }) {
 
         {status.passwordEnabled && <PasswordSetup passwordSet={status.passwordSet} onSaved={async () => setStatus(await refreshStatus())} />}
 
-        {msg && <p className={`mt-4 border-[3px] border-ink p-3 text-lg font-bold ${msg.ok ? "bg-green-200" : "bg-red-200"}`} role="status">{msg.ok ? "✓ " : ""}{msg.text}</p>}
+        {msg && <p className={`mt-4 border border-line p-3 text-lg font-bold ${msg.ok ? "bg-green-200" : "bg-red-200"}`} role="status">{msg.ok ? "✓ " : ""}{msg.text}</p>}
         <ul className="mt-6 list-disc space-y-1 pl-6 text-base">
           <li>Seal is {status.enabled ? <b>on</b> : <b>off (HUMAN_SEAL=0): approvals are not gated</b>}.</li>
           {!status.passwordEnabled && <li>The seal password is turned off (HUMAN_SEAL_PASSWORD=0).</li>}
@@ -93,7 +93,7 @@ function PasswordSetup({ passwordSet, onSaved }: { passwordSet: boolean; onSaved
   }
 
   return (
-    <form className="mt-4 border-[3px] border-ink bg-white p-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+    <form className="mt-4 border border-line bg-white p-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">2. Password</h2>
         <span className="badge bg-white text-base" aria-live="polite">{passwordSet ? "Password set" : "No password yet"}</span>
@@ -116,7 +116,7 @@ function PasswordSetup({ passwordSet, onSaved }: { passwordSet: boolean; onSaved
       <button type="submit" className="btn btn-primary mt-3 px-6 py-3 text-xl" disabled={busy || !!problem || password.length < 8 || confirm !== password || (passwordSet && !current)}>
         {busy ? "Saving…" : passwordSet ? "Change password" : "Set password"}
       </button>
-      {msg && <p className={`mt-3 border-[3px] border-ink p-3 text-lg font-bold ${msg.ok ? "bg-green-200" : "bg-red-200"}`} role="status">{msg.ok ? "✓ " : ""}{msg.text}</p>}
+      {msg && <p className={`mt-3 border border-line p-3 text-lg font-bold ${msg.ok ? "bg-green-200" : "bg-red-200"}`} role="status">{msg.ok ? "✓ " : ""}{msg.text}</p>}
     </form>
   );
 }

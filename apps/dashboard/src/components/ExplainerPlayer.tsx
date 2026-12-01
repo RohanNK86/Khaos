@@ -42,7 +42,7 @@ export function ExplainerPlayer({ explainer }: { explainer: HubExplainer }) {
         ref={video}
         src={`/api/blobs/${explainer.videoBlobId}#t=1`}
         controls
-        className="w-full rounded-lg border-[3px] border-ink bg-ink"
+        className="w-full border border-line bg-ink"
         onTimeUpdate={onTime}
         onPlay={() => setScene(-1)}
         onPause={() => window.speechSynthesis?.cancel()}
@@ -53,7 +53,7 @@ export function ExplainerPlayer({ explainer }: { explainer: HubExplainer }) {
       </label>
       <ol className="flex flex-col gap-2">
         {explainer.scenes.map((s, i) => (
-          <li key={i} className={`border-2 border-ink p-2 ${i === scene ? "bg-orange" : "bg-white"}`}>
+          <li key={i} className={`border border-line p-2 ${i === scene ? "bg-orange" : "bg-white"}`}>
             <button
               type="button"
               className="text-left"

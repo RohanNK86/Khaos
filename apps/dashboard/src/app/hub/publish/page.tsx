@@ -101,7 +101,7 @@ export default async function HubPublish({ searchParams }: { searchParams: Promi
                 <>
                   <div className="mb-4 flex flex-wrap gap-2">
                     {chosen.steps.map((s) => (
-                      <span key={s.id} className="flex items-center gap-1 border-2 border-ink bg-white px-2 py-1 text-sm">
+                      <span key={s.id} className="flex items-center gap-1 border border-line bg-white px-2 py-1 text-sm">
                         {s.intent} <RiskBadge risk={s.risk} />
                       </span>
                     ))}

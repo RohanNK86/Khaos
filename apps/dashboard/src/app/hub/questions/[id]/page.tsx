@@ -79,7 +79,7 @@ export default async function HubQuestion({ params }: { params: Promise<{ id: st
             <div className="flex flex-col gap-4">
               {answers.length === 0 && <p>No answers yet. Be the first to help.</p>}
               {answers.map((a) => (
-                <article key={a.id} className={`border-2 border-ink p-3 ${a.accepted ? "bg-green-100" : "bg-white"}`} data-answer={a.id}>
+                <article key={a.id} className={`border border-line p-3 ${a.accepted ? "bg-green-100" : "bg-white"}`} data-answer={a.id}>
                   <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
                     <Avatar login={a.author} size={20} /> <b>@{a.author}</b> · {formatTime(a.createdAt)}
                     {a.accepted && <span className="badge bg-green-300">✔ accepted</span>}

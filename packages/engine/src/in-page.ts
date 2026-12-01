@@ -113,7 +113,7 @@ const api = {
   highlight(ref) {
     const e = api.el(ref); if (!e) return;
     e.scrollIntoView({ block: "center" });
-    e.style.outline = "3px solid #FD9B36"; e.style.outlineOffset = "2px";
+    e.style.outline = "2px solid #E96B3D"; e.style.outlineOffset = "2px";
     setTimeout(() => { e.style.outline = ""; e.style.outlineOffset = ""; }, 900);
   },
 };

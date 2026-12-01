@@ -58,7 +58,7 @@ export function planStep(tool: Tool, details: Record<string, string>): StepPlan 
   const inputs = prefillFor(tool, details);
   const missing: string[] = [];
   const missingKeys: string[] = [];
-  for (const [key, p] of Object.entries(props)) {
+  for (const [key, p] of inFormOrder(tool, props)) {
     if (p.type === "boolean" && p.const === true && required.has(key)) inputs[key] = "true";
     if (p.type === "boolean" || p.sensitive || uploads.has(key) || auth.has(key)) continue;
     if (inputs[key] === undefined && details[key]?.trim()) inputs[key] = details[key]!.trim();
@@ -68,6 +68,19 @@ export function planStep(tool: Tool, details: Record<string, string>): StepPlan 
     missing.push(concept && !concept.startsWith("key:") ? conceptLabel(concept) : (p.title ?? key));
   }
   return { inputs, missing, missingKeys };
+}
+
+/**
+ * Inputs in the order the form asks for them (first step that uses each), then any others. Never relies on the
+ * schema's key order: Postgres jsonb re-orders object keys, so a stored tool would otherwise ask "Valid to" first.
+ */
+function inFormOrder(tool: Tool, props: Record<string, Prop>): [string, Prop][] {
+  const rank = new Map<string, number>();
+  tool.steps.forEach((s, i) => {
+    if ("param" in s.action && !rank.has(s.action.param)) rank.set(s.action.param, i);
+  });
+  const at = (k: string) => rank.get(k) ?? Number.MAX_SAFE_INTEGER;
+  return Object.entries(props).sort(([a], [b]) => at(a) - at(b) || a.localeCompare(b));
 }
 
 /** Details after a finished step: what the person already had plus what this form used and produced. */

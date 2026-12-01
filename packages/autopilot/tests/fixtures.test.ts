@@ -54,4 +54,11 @@ describe("autopilot fixtures (A4)", () => {
     expect(bus!.missing).toEqual(["Route", "Valid from", "Valid to"]);
     expect(bus!.missingKeys).toEqual(["route", "key:from_date", "key:to_date"]);
   });
+
+  test("missing details follow the form's step order even when the schema's keys are re-ordered (Postgres jsonb)", () => {
+    const bus = tools.find((t) => t.name === "renew_bus_pass")!;
+    const props = bus.inputSchema.properties as Record<string, unknown>;
+    const reordered = { ...bus, inputSchema: { ...bus.inputSchema, properties: Object.fromEntries(Object.entries(props).reverse()) } };
+    expect(planStep(reordered, personas.ravi!.details).missingKeys).toEqual(["route", "key:from_date", "key:to_date"]);
+  });
 });

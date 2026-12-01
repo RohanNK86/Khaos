@@ -334,6 +334,7 @@ Evaluation code lives in `bench/`.
 | `pnpm build:web` | `pnpm --filter @mcpify/agent-ready build && pnpm --filter @mcpify/extension build` |
 | `pnpm tunnel` | `cloudflared tunnel --url http://localhost:4100 --http-host-header localhost:4100` |
 | `pnpm whatsapp` | `node scripts/whatsapp.mjs` |
+| `pnpm telegram` | `node scripts/whatsapp.mjs` |
 | `pnpm voice:up` | `pnpm --filter @mcpify/voice voice:up` |
 | `pnpm demo:all` | `pnpm build:web && pnpm --parallel --filter @mcpify/api --filter @mcpify/portals --filter …` |
 | `pnpm demo:reset` | `pnpm --filter @mcpify/api demo:reset` |
@@ -406,4 +407,4 @@ tools/
 | Member | Rohan N Karadigudd |
 | Member | Subhash Kashyap K H |
 
-<!-- whackiest:meta profile=487149948fcf generator=v1 · sections between whackiest:begin/end markers are regenerated; edit outside them, or delete a section's markers to own it -->
+<!-- whackiest:meta profile=27950898a765 generator=v1 · sections between whackiest:begin/end markers are regenerated; edit outside them, or delete a section's markers to own it -->

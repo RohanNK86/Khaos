@@ -334,8 +334,19 @@ function faqCard() {
     h("div", { class: "card-title" }, [h("span", { class: "icon i-info", "aria-hidden": "true" }), h("h3", {}, "FAQ about this site")]),
     ...faq.map((x) => h("details", {
       "data-faq": x.q, open: s.faqOpen.has(x.q),
-      ontoggle: (e: Event) => { if ((e.target as HTMLDetailsElement).open) s.faqOpen.add(x.q); else s.faqOpen.delete(x.q); },
-    }, [h("summary", {}, x.q), h("p", {}, x.a)])),
+    }, [
+      h("summary", {
+        onclick: (e: Event) => {
+          // Keep this controlled instead of waiting for the browser's later
+          // `toggle` event. A side-panel re-render could otherwise recreate
+          // the <details> closed just after a person clicks it.
+          e.preventDefault();
+          if (s.faqOpen.has(x.q)) s.faqOpen.delete(x.q); else s.faqOpen.add(x.q);
+          render();
+        },
+      }, x.q),
+      h("p", {}, x.a),
+    ])),
   ]);
 }
 

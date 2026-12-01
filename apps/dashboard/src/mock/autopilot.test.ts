@@ -25,6 +25,21 @@ describe("mock autopilot client (pages render without the API)", () => {
     expect((await c.sealStatus()).registered).toBe(1);
   });
 
+  it("seal password: set it, then the right password over the shown digest seals a waiting run", async () => {
+    const c = createMockClient();
+    const waiting = (await c.listRuns({ limit: 100 })).find((r) => r.status === "awaiting_confirmation")!;
+    expect((await c.sealStatus()).passwordSet).toBe(false);
+    await expect(c.sealSetPassword({ password: "short" })).rejects.toMatchObject({ status: 400 });
+    await c.sealSetPassword({ password: "correct horse" });
+    expect((await c.sealStatus()).passwordSet).toBe(true);
+    await expect(c.sealSetPassword({ password: "other password" })).rejects.toMatchObject({ status: 403 });
+    const need = (await c.getRun(waiting.id)).need;
+    const digest = need?.kind === "confirmation" ? need.digest! : "";
+    await expect(c.sealWithPassword(waiting.id, { password: "wrong horse", digest })).rejects.toMatchObject({ status: 403 });
+    await expect(c.sealWithPassword(waiting.id, { password: "correct horse", digest: "00".repeat(32) })).rejects.toMatchObject({ status: 403 });
+    expect((await c.sealWithPassword(waiting.id, { password: "correct horse", digest })).status).toBe("succeeded");
+  });
+
   it("cascade, watchdog and chain", async () => {
     const c = createMockClient();
     const m = await c.matchCascade("I just passed my 12th");

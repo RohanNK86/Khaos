@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { mcpToolName, hubMcpToolName } from "@mcpify/contracts";
 import { ActionForm } from "../../../../components/ActionForm";
 import { Avatar, HealthBadge, HubBar, NeedsApi, TrustBadge } from "../../../../components/hub";
+import { AdoptedBadge } from "../../../../components/catalog";
 import { StepCard } from "../../../../components/StepCard";
 import { Card, KeyValues, PageHeader, StatusBadge } from "../../../../components/ui";
 import { ApiError } from "../../../../lib/api";
 import { formatTime } from "../../../../lib/format";
 import { hub, hubMe } from "../../../../lib/hub";
+import { ownerDashboardUrl } from "../../../../lib/hub-host";
 import { requestSource } from "../../../../lib/server";
 import { check, decideFix, install, proposeFix, star, verify } from "../../actions";
 
@@ -47,12 +49,19 @@ export default async function HubTool({ params }: { params: Promise<{ id: string
             <div className="mt-3 flex flex-wrap gap-2">
               <TrustBadge verified={l.verified} />
               <HealthBadge health={l.health} />
+              {l.adoptedAs && <AdoptedBadge />}
               <span className="badge bg-white">v{l.tool.version}</span>
               {l.tags.map((t) => (
                 <span key={t} className="badge bg-cream">#{t}</span>
               ))}
             </div>
             {l.health.detail && <p className="mt-3 text-neutral-700">Last check: {l.health.detail}{l.health.checkedAt ? ` (${formatTime(l.health.checkedAt)})` : ""}</p>}
+            {l.adoptedAs && (
+              <p className="mt-3 border-l-4 border-green-600 pl-3">
+                <b>Adopted by the site owner ✓</b> {l.site.name} added this tool to its website as an official tool: agents see it on the main
+                MCP endpoint as <code>{officialName}</code>.
+              </p>
+            )}
             {!l.verified && (
               <p className="mt-3 border-l-4 border-accent pl-3">
                 <b>Preview mode:</b> until a maintainer verifies it, this tool only runs as a dry run. It fills and checks every step, sends
@@ -115,6 +124,14 @@ export default async function HubTool({ params }: { params: Promise<{ id: string
                   />
                 )}
                 {l.verified && <p>Verified by @{l.verifiedBy}.</p>}
+                {me?.maintainer && !l.adoptedAs && (
+                  <p className="text-sm">
+                    Own {l.site.name}?{" "}
+                    <a href={`${ownerDashboardUrl()}/sites/${l.site.id}#community`} className="font-bold underline">
+                      Add it to your website →
+                    </a>
+                  </p>
+                )}
               </div>
             </Card>
           )}

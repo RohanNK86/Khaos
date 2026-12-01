@@ -2,6 +2,10 @@ import { randomUUID } from "node:crypto";
 import {
   HUB_CREDITS,
   ToolSchema,
+  adoptedCreatedFrom,
+  adoptedFrom,
+  type AdoptResult,
+  type SiteCatalog,
   hubMcpToolName,
   mcpToolName,
   type HubCredit,
@@ -62,7 +66,7 @@ export class HubService {
   }
 
   private async views(rows: ListingRow[], viewer?: UserRow): Promise<HubListingView[]> {
-    const [stars, installs, usage, authors, sites, starred, installed] = await Promise.all([
+    const [stars, installs, usage, authors, sites, starred, installed, adopted] = await Promise.all([
       this.hub.starCounts(),
       this.hub.installCounts(),
       this.hub.usageCounts(rows),
@@ -70,6 +74,7 @@ export class HubService {
       this.store.listSites(),
       viewer ? this.hub.starredBy(viewer.id) : new Set<string>(),
       viewer ? this.hub.installedBy(viewer.id) : new Set<string>(),
+      this.adoptions(),
     ]);
     const siteById = new Map(sites.map((s) => [s.id, s]));
     const out: HubListingView[] = [];
@@ -97,9 +102,65 @@ export class HubService {
         site,
         starredByMe: starred.has(r.toolId),
         installedByMe: installed.has(r.toolId),
+        ...(adopted.has(r.toolId) ? { adoptedAs: adopted.get(r.toolId) } : {}),
       });
     }
     return out;
+  }
+
+  /** Hub tool id → the approved official tool a site owner made from it. */
+  private async adoptions(): Promise<Map<string, string>> {
+    const official = await this.store.listOfficialTools({ status: "approved" });
+    const out = new Map<string, string>();
+    for (const t of official) {
+      const from = adoptedFrom(t);
+      if (from) out.set(from, t.id);
+    }
+    return out;
+  }
+
+  // ── per-website catalog + adopting (§22) ───────────────────────────────────
+  /** Every MCP tool of one website: official ones (with the name agents see) and community ones. */
+  async catalog(viewer: UserRow | undefined, siteId: string): Promise<SiteCatalog> {
+    const site = found(await this.store.getSite(siteId), `site ${siteId}`);
+    const [official, community] = await Promise.all([this.store.listOfficialTools({ siteId }), this.list(viewer)]);
+    return {
+      site,
+      official: official.map((tool) => {
+        const from = adoptedFrom(tool);
+        return { tool, mcpName: mcpToolName(site, tool), ...(from ? { adoptedFrom: from } : {}) };
+      }),
+      community: community.filter((v) => v.site.id === siteId),
+    };
+  }
+
+  /**
+   * "Add to my website": an official copy of a Hub tool (new id, approved, same steps/inputs/outputs).
+   * Owner endpoints have no auth of their own, so this needs a Hub maintainer session (like verify).
+   */
+  async adopt(viewer: UserRow, toolId: string, siteId: string): Promise<AdoptResult> {
+    if (!isMaintainer(viewer)) throw new HttpError(403, "only Hub maintainers (site owners) can add Hub tools to a website");
+    const listing = found(await this.hub.listing(toolId), `Hub tool ${toolId}`);
+    const source = await mustTool(this.store, toolId);
+    const site = found(await this.store.getSite(siteId), `site ${siteId}`);
+    if (source.siteId !== site.id) throw new HttpError(400, `this tool was recorded for another website, not ${site.name}`);
+    const official = await this.store.listOfficialTools({ siteId, status: "approved" });
+    if (official.some((t) => adoptedFrom(t) === toolId)) throw new HttpError(409, `"${source.title}" is already on ${site.name}`);
+    const clash = official.find((t) => t.name === source.name);
+    if (clash) {
+      throw new HttpError(409, `${site.name} already has an official tool named "${source.name}" ("${clash.title}"); disable it first to use the Hub version`);
+    }
+    const now = new Date().toISOString();
+    const parsed = ToolSchema.safeParse({ ...source, id: randomUUID(), version: 1, status: "approved", createdFrom: adoptedCreatedFrom(toolId), createdAt: now, updatedAt: now });
+    if (!parsed.success) throw new HttpError(400, "the adopted tool is invalid", parsed.error.issues);
+    const tool = await this.store.insertToolVersion(parsed.data);
+    const author = await this.hub.userById(listing.authorId);
+    await this.hub.award(`adopt:${toolId}:${siteId}`, listing.authorId, HUB_CREDITS.adopted, `"${source.title}" was added to ${site.name} by the site owner`, toolId);
+    await this.store.audit({
+      siteId, toolId: tool.id, actor: "owner", action: "hub.adopted",
+      detail: `${tool.name} from Hub tool ${toolId} by ${author?.login ?? "unknown"} (added by ${viewer.login})`,
+    });
+    return { tool, listing: await this.get(viewer, toolId) };
   }
 
   // ── publishing + health checks ─────────────────────────────────────────────

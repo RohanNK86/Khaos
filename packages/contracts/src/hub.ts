@@ -21,6 +21,8 @@ export const HUB_CREDITS = {
   answerAccepted: 15,
   /** Each star on your answer from another signed-in user (removed again on unstar). */
   answerStar: 2,
+  /** A site owner added your tool to their website as an official tool (once per tool and site). */
+  adopted: 75,
 } as const;
 
 /** A question needs at least this many votes (stars + "I need this too") to be up next for an AI explainer video. */
@@ -67,6 +69,8 @@ export const HubListingViewSchema = HubListingSchema.extend({
   site: SiteSchema,
   starredByMe: z.boolean(),
   installedByMe: z.boolean(),
+  /** Id of the official tool the site owner made from this one ("Add to my website", §22), if any. */
+  adoptedAs: z.string().optional(),
 });
 
 export const HubFixSchema = z.object({

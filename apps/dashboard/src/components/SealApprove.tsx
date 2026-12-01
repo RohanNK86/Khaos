@@ -28,6 +28,9 @@ export function SealApprove({ initial, status }: { initial: RunDetail; status: S
   const [sealedOnce, setSealedOnce] = useState(false);
   const [fallback, setFallback] = useState<{ code: string; typed: string } | null>(null);
   const [chain, setChain] = useState<ChainStatus | null>(null);
+  const [password, setPassword] = useState("");
+  const hasPassword = status.passwordEnabled && status.passwordSet;
+  const showPasskey = status.registered > 0 || status.fallback === "code" || !hasPassword;
   const need = run.need?.kind === "confirmation" ? run.need : undefined;
   const intent = tool?.steps.find((s) => s.id === need?.stepId)?.intent;
 
@@ -63,6 +66,22 @@ export function SealApprove({ initial, status }: { initial: RunDetail; status: S
     try {
       await post(`/api/seal/${run.id}`, { code: fallback.typed.trim() });
       setFallback(null);
+      setSealedOnce(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** The seal password, bound to the digest shown on this page (the API refuses it if the preview changed). */
+  async function sendPassword() {
+    if (!need?.digest) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await post(`/api/seal/${run.id}/password`, { password, digest: need.digest });
+      setPassword("");
       setSealedOnce(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -129,15 +148,26 @@ export function SealApprove({ initial, status }: { initial: RunDetail; status: S
             </div>
           ) : (
             <div className="mt-6 flex flex-col gap-3">
-              <button type="button" className="btn btn-primary justify-center py-4 text-2xl" disabled={busy} onClick={() => void approve()}>
-                {busy ? "Waiting for your fingerprint or face…" : t("approve", lang)}
-              </button>
+              {showPasskey && (
+                <button type="button" className="btn btn-primary justify-center py-4 text-2xl" disabled={busy} onClick={() => void approve()}>
+                  {busy ? "Waiting for your fingerprint or face…" : t("approve", lang)}
+                </button>
+              )}
+              {hasPassword && (
+                <form className="flex flex-col gap-2 border-[3px] border-ink bg-white p-3" onSubmit={(e) => { e.preventDefault(); void sendPassword(); }}>
+                  <label className="text-base font-bold" htmlFor="seal-password">{showPasskey ? "Or approve with your seal password" : "Approve with your seal password"}</label>
+                  <div className="flex flex-wrap gap-3">
+                    <input id="seal-password" className="input min-w-0 flex-1 text-xl" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                    <button type="submit" className={`btn ${showPasskey ? "" : "btn-primary"} text-lg`} disabled={busy || !password}>Approve with password</button>
+                  </div>
+                </form>
+              )}
               <button type="button" className="btn btn-danger justify-center" disabled={busy} onClick={() => void cancel()}>{t("cancel", lang)}</button>
               {status.fallback === "code" && status.registered > 0 && (
                 <button type="button" className="self-start text-sm underline" disabled={busy} onClick={() => void approve(true)}>No fingerprint reader here? Use the fallback code (not a passkey)</button>
               )}
-              {status.registered === 0 && status.fallback === "none" && (
-                <p className="text-base">No passkey is set up yet. <Link href="/seal/setup" className="underline">Set up your Human Seal</Link> first.</p>
+              {status.registered === 0 && status.fallback === "none" && !hasPassword && (
+                <p className="text-base">No fingerprint, face or password is set up yet. <Link href="/seal/setup" className="underline">Set up your Human Seal</Link> first.</p>
               )}
             </div>
           )}

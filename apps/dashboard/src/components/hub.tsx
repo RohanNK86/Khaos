@@ -6,6 +6,7 @@ import { logout } from "../app/hub/actions";
 
 const TABS = [
   ["/hub", "Browse"],
+  ["/hub/sites", "Websites"],
   ["/hub/publish", "Publish"],
   ["/hub/questions", "Q&A"],
   ["/hub/requests", "Requests"],
@@ -102,6 +103,7 @@ export function ListingCard({ l }: { l: HubListingView }) {
       <div className="flex flex-wrap gap-2">
         <TrustBadge verified={l.verified} />
         <HealthBadge health={l.health} />
+        {l.adoptedAs && <span className="badge bg-green-300">Adopted by the site owner ✓</span>}
         {l.tags.map((t) => (
           <Link key={t} href={`/hub?q=${encodeURIComponent(t)}`} className="badge bg-cream no-underline">
             #{t}

@@ -30,6 +30,7 @@ export async function withDigest(r: Run): Promise<Run> {
 
 export function createMockAutopilot(data: MockData, continueRun: (id: string, body: { approve?: boolean; value?: string }) => Promise<Run>): AutopilotApi {
   let registered = 0;
+  let mockPassword: string | undefined;
   const health = new Map<string, PortalHealth>();
   const cascadeRuns = new Map<string, { cascadeId: string; startedAt: number }>();
   const run = (id: string) => data.runs.find((r) => r.id === id) ?? (() => { throw new ApiError(`run ${id} not found`, 404); })();
@@ -45,7 +46,7 @@ export function createMockAutopilot(data: MockData, continueRun: (id: string, bo
       return r;
     },
     answerRun: (id, body) => continueRun(id, body),
-    sealStatus: async () => ({ enabled: true, registered, fallback: "code" }),
+    sealStatus: async () => ({ enabled: true, registered, fallback: "code", passwordEnabled: true, passwordSet: mockPassword !== undefined }),
     sealRegisterOptions: async (user) => ({
       challenge: "bW9jay1yZWdpc3RyYXRpb24", rp: { name: "MCPify Human Seal (mock)", id: "localhost" },
       user: { id: "ZGVtbw", name: user, displayName: user }, pubKeyCredParams: [{ type: "public-key", alg: -7 }],
@@ -65,6 +66,21 @@ export function createMockAutopilot(data: MockData, continueRun: (id: string, bo
       if (r.need?.kind !== "confirmation") throw new ApiError("run is not waiting for a seal", 409);
       const code = (body as { code?: string }).code;
       if (code !== undefined && code !== MOCK_FALLBACK_CODE) throw new ApiError("the code does not match this submission", 403);
+      Object.assign(r, { status: "succeeded", need: undefined, endedAt: new Date().toISOString(), receiptId: data.receipts[0]?.id });
+      return r;
+    },
+    sealSetPassword: async ({ password, currentPassword }) => {
+      if (password.length < 8) throw new ApiError("the seal password needs at least 8 characters", 400);
+      if (mockPassword !== undefined && currentPassword !== mockPassword) throw new ApiError("the current seal password is wrong", 403);
+      mockPassword = password;
+      return { ok: true };
+    },
+    sealWithPassword: async (runId, { password, digest }) => {
+      const r = await withDigest(run(runId));
+      if (r.need?.kind !== "confirmation") throw new ApiError("run is not waiting for a seal", 409);
+      if (mockPassword === undefined) throw new ApiError("no seal password is set: set one on /seal/setup", 400);
+      if (digest !== r.need.digest) throw new ApiError("the seal does not match this submission (the preview changed): reload the page", 403);
+      if (password !== mockPassword) throw new ApiError("wrong seal password", 403);
       Object.assign(r, { status: "succeeded", need: undefined, endedAt: new Date().toISOString(), receiptId: data.receipts[0]?.id });
       return r;
     },

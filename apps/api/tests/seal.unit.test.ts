@@ -8,11 +8,12 @@ import { SiteSchema, ToolSchema, previewDigest, type Run, type Site, type Tool }
 import { createScholarshipPortal } from "@mcpify/portals";
 import { FsBlobStore, LocalEd25519Signer } from "@mcpify/storage";
 import { RunManager } from "../src/runs/run-manager.js";
-import { MemorySealRepo, SealService, digestChallenge, type SealConfig } from "../src/seal/service.js";
+import { hashPassword, verifyPassword } from "../src/seal/password.js";
+import { MemorySealRepo, PASSWORD_CREDENTIAL_ID, SealService, digestChallenge, type SealConfig } from "../src/seal/service.js";
 import { MemoryStore } from "./memory-store.js";
 import { SoftAuthenticator } from "./soft-authenticator.js";
 
-const CONFIG: SealConfig = { enabled: true, fallback: "none", rpId: "localhost", origin: "http://localhost:3000", dashboardUrl: "http://localhost:3000" };
+const CONFIG: SealConfig = { enabled: true, fallback: "none", password: true, rpId: "localhost", origin: "http://localhost:3000", dashboardUrl: "http://localhost:3000" };
 
 function waitingRun(digest: string, id = "run-1"): Run {
   return {
@@ -28,7 +29,7 @@ describe("SealService", () => {
   test("register a passkey, then it seals exactly one digest", async () => {
     const seal = new SealService(CONFIG, new MemorySealRepo());
     const key = new SoftAuthenticator();
-    expect(await seal.status()).toEqual({ enabled: true, registered: 0, fallback: "none" });
+    expect(await seal.status()).toEqual({ enabled: true, registered: 0, fallback: "none", passwordEnabled: true, passwordSet: false });
     const reg = await seal.verifyRegistration("demo", key.register(await seal.registrationOptions("demo")));
     expect(reg).toEqual({ ok: true, credentialId: key.id });
     expect((await seal.status()).registered).toBe(1);
@@ -68,6 +69,44 @@ describe("SealService", () => {
     expect(fallbackCode).toMatch(/^\d{6}$/);
     expect(on.verifyFallbackCode(waitingRun(d), fallbackCode!)).toEqual({ credentialId: "fallback-code" });
     expect(() => on.verifyFallbackCode(waitingRun(d), fallbackCode === "000000" ? "111111" : "000000")).toThrow(/does not match/);
+  });
+});
+
+describe("seal password", () => {
+  test("only a salted scrypt hash is stored; it checks timing-safe and rejects wrong passwords", async () => {
+    const h1 = await hashPassword("correct horse");
+    const h2 = await hashPassword("correct horse");
+    expect(h1).toMatch(/^scrypt\$/);
+    expect(h1).not.toContain("correct horse");
+    expect(h1).not.toBe(h2);
+    expect(await verifyPassword("correct horse", h1)).toBe(true);
+    expect(await verifyPassword("wrong horse", h1)).toBe(false);
+    expect(await verifyPassword("correct horse", "garbage")).toBe(false);
+  });
+
+  test("approves only the current digest; changing needs the current password; turned off with HUMAN_SEAL_PASSWORD=0", async () => {
+    const repo = new MemorySealRepo();
+    const seal = new SealService(CONFIG, repo);
+    const d = "ef".repeat(32);
+    await expect(seal.verifyPasswordSeal(waitingRun(d), "correct horse", d)).rejects.toMatchObject({ statusCode: 400 });
+    await seal.setPassword("correct horse");
+    expect(await seal.status()).toMatchObject({ passwordEnabled: true, passwordSet: true });
+    expect(await seal.verifyPasswordSeal(waitingRun(d), "correct horse", d)).toEqual({ credentialId: PASSWORD_CREDENTIAL_ID });
+    await expect(seal.verifyPasswordSeal(waitingRun(d), "correct horse", "12".repeat(32))).rejects.toMatchObject({ statusCode: 403 });
+    await expect(seal.setPassword("new password")).rejects.toMatchObject({ statusCode: 403 });
+    await seal.setPassword("new password", "correct horse");
+    await expect(seal.verifyPasswordSeal(waitingRun(d), "correct horse", d)).rejects.toMatchObject({ statusCode: 403 });
+    const off = new SealService({ ...CONFIG, password: false }, repo);
+    await expect(off.verifyPasswordSeal(waitingRun(d), "new password", d)).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  test("5 wrong tries per run per 10 minutes, then 429 (even for the right password)", async () => {
+    const seal = new SealService(CONFIG, new MemorySealRepo());
+    await seal.setPassword("correct horse");
+    const d = "aa".repeat(32);
+    for (let i = 0; i < 5; i++) await expect(seal.verifyPasswordSeal(waitingRun(d), "nope nope", d)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(seal.verifyPasswordSeal(waitingRun(d), "correct horse", d)).rejects.toMatchObject({ statusCode: 429 });
+    expect(await seal.verifyPasswordSeal(waitingRun(d, "run-2"), "correct horse", d)).toEqual({ credentialId: PASSWORD_CREDENTIAL_ID });
   });
 });
 

@@ -27,7 +27,7 @@ check_env() {
 status() {
   "${COMPOSE[@]}" ps
   set -a; . ./.env; set +a
-  for u in "https://api.$DOMAIN/health" "https://app.$DOMAIN/" "https://mcp.$DOMAIN/" "https://scholarship.$DOMAIN/" "https://fees.$DOMAIN/" "https://buspass.$DOMAIN/"; do
+  for u in "https://api.$DOMAIN/health" "https://app.$DOMAIN/" "https://hub.$DOMAIN/" "https://mcp.$DOMAIN/" "https://scholarship.$DOMAIN/" "https://fees.$DOMAIN/" "https://buspass.$DOMAIN/"; do
     printf '%-45s %s\n' "$u" "$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$u" || echo down)"
   done
 }

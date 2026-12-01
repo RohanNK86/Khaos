@@ -1,6 +1,8 @@
 /** Server-only client for the MCPify Hub API (01-CONTRACTS §17). The session token lives in an httpOnly cookie. */
 import { cookies } from "next/headers";
 import {
+  AdoptResultSchema,
+  SiteCatalogSchema,
   HubAuthConfigSchema,
   HubFixSchema,
   HubHealthSchema,
@@ -18,7 +20,15 @@ import { ApiError } from "./api";
 import { apiUrl } from "./source";
 
 export const HUB_COOKIE = "mcpify_hub";
-export const HUB_COOKIE_OPTS = { httpOnly: true, sameSite: "lax" as const, path: "/", maxAge: 60 * 60 * 24 * 30, secure: process.env.NODE_ENV === "production" };
+/** HUB_COOKIE_DOMAIN (e.g. the deploy's DOMAIN) shares the sign-in between the hub host and the owner dashboard host. */
+export const HUB_COOKIE_OPTS = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  path: "/",
+  maxAge: 60 * 60 * 24 * 30,
+  secure: process.env.NODE_ENV === "production",
+  ...(process.env.HUB_COOKIE_DOMAIN ? { domain: process.env.HUB_COOKIE_DOMAIN } : {}),
+};
 
 export async function hubToken(): Promise<string | undefined> {
   return (await cookies()).get(HUB_COOKIE)?.value;
@@ -67,6 +77,9 @@ export const hub = {
   requests: () => call(HubRequestSchema.array(), "GET", "/hub/requests"),
   createRequest: (body: { siteUrl: string; title: string; detail: string }) => call(HubRequestSchema, "POST", "/hub/requests", body),
   leaderboard: () => call(HubLeaderSchema.array(), "GET", "/hub/leaderboard"),
+  /** §22: official copy of a Hub tool on its website (Hub maintainer session). */
+  adopt: (id: string, siteId: string) => call(AdoptResultSchema, "POST", `/hub/tools/${enc(id)}/adopt`, { siteId }),
+  catalog: (siteId: string) => call(SiteCatalogSchema, "GET", `/sites/${enc(siteId)}/catalog`),
 
   questions: (q: { q?: string; sort?: string; kind?: string; toolId?: string } = {}) => {
     const s = new URLSearchParams(Object.entries(q).filter((e): e is [string, string] => Boolean(e[1]))).toString();

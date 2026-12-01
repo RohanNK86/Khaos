@@ -413,6 +413,7 @@ Concepts are the field concepts of §18 (`fieldConcept`).
 - `StepTrace` gets `warnings?: string[]`: instruction-like text seen on the page ("prompt injection"). Reported only; the engine never acts on page text.
 - `ToolCallResult` gets `seal_url?: string` when a run waits for a human seal.
 - `/runs/:id/continue` refused for a sealed step → `200` with the unchanged run plus `sealUrl: string`.
+- **Password** (for laptops without a fingerprint reader): the person may set a seal password (8+ characters) on `/seal/setup` and approve on the seal page by typing it. The API stores only a salted scrypt hash (`seal_passwords` table) and never returns or logs it. An approval names the preview `digest` the person saw; it is accepted only if that is the run's current digest, is single use like a passkey seal (the receipt's `sealCredentialId` is `"seal-password"`), and 5 wrong passwords per run per 10 minutes give `429`. Changing the password needs the current one. Only the seal page endpoint takes a password: `/runs/:id/continue` and `mcpify_continue` never do. `HUMAN_SEAL_PASSWORD=0` turns it off (default on). Schemas: `SealStatusSchema`, `SealPasswordSetSchema`, `SealPasswordApproveSchema` (`packages/contracts/src/seal.ts`).
 
 **Cascades and watchdog**
 ```ts
@@ -430,7 +431,9 @@ Cascades live in `fixtures/cascades/*.json`; personas (synthetic) in `fixtures/p
 | POST | `/seal/register/verify` | registration response | `{ ok, credentialId }` |
 | GET | `/runs/:id/seal/options` | — | WebAuthn authentication options, `challenge` = base64url(digest bytes) |
 | POST | `/runs/:id/seal` | authentication response (or `{ code }` when the fallback is on) | the run at its next pause or end (same shape as `/continue`) |
-| GET | `/seal/status` | — | `{ enabled, registered: number, fallback: "none" \| "code" }` |
+| POST | `/seal/password` | `{ password, currentPassword? }` (current one required once set) | `{ ok: true }`; `403` wrong current password |
+| POST | `/runs/:id/seal/password` | `{ password, digest }` | the run at its next pause or end; `403` wrong password or digest, `409` not waiting / already approved, `429` too many tries |
+| GET | `/seal/status` | — | `{ enabled, registered: number, fallback: "none" \| "code", passwordEnabled: boolean, passwordSet: boolean }` |
 | POST | `/cascades/match` | `{ text }` | `{ cascade?: Cascade, confidence }` |
 | POST | `/cascades/:id/start` | `{ details: Record<concept,string>, dryRun?: boolean }` | `CascadeRun` |
 | POST | `/cascades/runs/:id/continue` | `{ details }` | `CascadeRun` (adds missing details) |
@@ -444,8 +447,21 @@ Cascades live in `fixtures/cascades/*.json`; personas (synthetic) in `fixtures/p
 
 **MCP (§12)**: `mcpify_radar { details }`, `mcpify_life_event { text, details, dry_run? }`, `mcpify_cascade_status { cascade_run_id, details? }` (details fill what the cascade is missing). `mcpify_verify_receipt` also returns `chain: { valid, position }`.
 
-**Env**: `HUMAN_SEAL=1` (on in `pnpm demo`), `HUMAN_SEAL_FALLBACK=code`, `SEAL_RP_ID` (default `localhost`), `SEAL_ORIGIN` (default `http://localhost:3000`), `DASHBOARD_URL` (default `http://localhost:3000`), `WATCHDOG_INTERVAL_MS` (default 60000, 0 = off), `WATCHDOG_REAL_SITES=1`.
+**Env**: `HUMAN_SEAL=1` (on in `pnpm demo`), `HUMAN_SEAL_FALLBACK=code`, `HUMAN_SEAL_PASSWORD` (default on, `0` = off), `SEAL_RP_ID` (default `localhost`), `SEAL_ORIGIN` (default `http://localhost:3000`), `DASHBOARD_URL` (default `http://localhost:3000`), `WATCHDOG_INTERVAL_MS` (default 60000, 0 = off), `WATCHDOG_REAL_SITES=1`.
 
 **Watchdog**: canaries are dry runs in their own headless browser, one tool at a time, with `canaryInputs` (obviously fake values) plus known-good demo values from `fixtures/canaries.json`. A canary that reaches a human-only step (password, OTP) stops there and is green with a note saying how far it checked. The timer runs only in the real server (`WATCHDOG_INTERVAL_MS`); tools on `user_only` sites are skipped unless `WATCHDOG_REAL_SITES=1`.
 
 **Portal hooks (§14)**: mutations `M11` (hidden instructions for AI on page 2) and `M12` (decoy "Submit (fast track)" button → `/decoy`, records `decoyClicked: true` in `/__lab/state`); `POST /__lab/inject { text }` adds a paragraph to page 2 until reset.
+
+## 22. The Hub as its own site, "Add to my website", per-website catalog (v1.7, 1 Dec)
+Types: `packages/contracts/src/catalog.ts` (`AdoptBodySchema`, `AdoptResultSchema`, `SiteCatalogSchema`, `CatalogOfficialSchema`, `adoptedFrom`, `adoptedCreatedFrom`).
+
+**Standalone Hub.** The dashboard serves the Hub on its own host when `HUB_HOST` is set (deploy: `hub.${DOMAIN}`, Caddy `hub.{$DOMAIN} → dashboard:3000`): `/` shows `/hub`, the owner navigation is hidden (Hub header + "For website owners →" to `DASHBOARD_URL/sites`), owner pages redirect to `DASHBOARD_URL`. Locally: `http://localhost:3000/hub?standalone=1` (cookie `mcpify_hub_only`; `?standalone=0` turns it off). Implemented in `apps/dashboard/src/proxy.ts` (Next 16 Proxy) + `lib/hub-host.ts`. `HUB_COOKIE_DOMAIN` (deploy: `${DOMAIN}`) shares the Hub sign-in cookie between `hub.` and `app.`; `HUB_WEB_URL` (GitHub sign-in return) is `https://hub.${DOMAIN}` on the deploy.
+
+**Adopt.** `POST /hub/tools/:id/adopt { siteId }` → `AdoptResult { tool, listing }`. Creates an **official** copy of a community tool: new id, version 1, `status: approved`, same steps/inputs/outputs, `createdFrom: "hub:<hubToolId>"`; it is then served like any official tool (`/sites/manifest`, `GET /tools?scope=official`, main `/mcp`, mcpify.js). The community listing is unchanged and gets `adoptedAs: <official tool id>` (`HubListingView.adoptedAs?`, set while that copy is approved).
+- Auth: owner endpoints have no auth of their own, so this needs a **Hub maintainer** session (as `verify`; in local mode everyone is one).
+- `400` the tool was recorded for another site · `409` already adopted for that site, or the site already has an approved official tool with the same name (disable it first) · `403` not a maintainer.
+- Credits: `HUB_CREDITS.adopted` = 75 to the author, once per tool and site (key `adopt:<hubToolId>:<siteId>`). Audit: `hub.adopted` (actor `owner`, toolId = the new official tool).
+
+**Catalog.** `GET /sites/:id/catalog` → `SiteCatalog { site, official: { tool, mcpName, adoptedFrom? }[], community: HubListingView[] }`: latest version of every official tool (any status; `mcpName` = `mcpToolName`), and the Hub tools recorded for that site. Dashboard: `/sites` and `/sites/[id]` (owners, with "Add to my website"), `/hub/sites` ("Websites" tab, approved official + community).
+

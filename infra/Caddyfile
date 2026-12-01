@@ -2,6 +2,8 @@
 api.{$DOMAIN}          { reverse_proxy api:4000 }
 mcp.{$DOMAIN}          { reverse_proxy mcp:4100 }
 app.{$DOMAIN}          { reverse_proxy dashboard:3000 }
+# The MCPify Hub as its own site (same dashboard; HUB_HOST makes / show the Hub without the owner navigation)
+hub.{$DOMAIN}          { reverse_proxy dashboard:3000 }
 voice.{$DOMAIN}        { reverse_proxy voice:3100 }
 scholarship.{$DOMAIN}  { reverse_proxy portals:5101 }
 fees.{$DOMAIN}         { reverse_proxy portals:5102 }

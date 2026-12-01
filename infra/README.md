@@ -4,7 +4,9 @@ Everything runs on one EC2 instance with Docker Compose: Postgres, API, MCP serv
 and Caddy (automatic HTTPS). **Laptops are not affected**: if the deployment fails, run `pnpm demo` locally as before.
 
 What the deploy does differently from a laptop (all in `infra/docker-compose.prod.yml`, nothing to edit):
-- every public URL comes from `DOMAIN` (`api.`, `mcp.`, `app.`, `scholarship.`, `fees.`, `buspass.`);
+- every public URL comes from `DOMAIN` (`api.`, `mcp.`, `app.`, `hub.`, `scholarship.`, `fees.`, `buspass.`);
+- the MCPify Hub is its own site at `https://hub.<DOMAIN>` (`HUB_HOST`): `/` shows the Hub with its own header, owner
+  pages redirect to `https://app.<DOMAIN>`; the Hub sign-in cookie is shared by both (`HUB_COOKIE_DOMAIN`);
 - the seeded tools point at `https://scholarship.<DOMAIN>` etc. instead of `localhost:5101-5103` (`PORTAL_*_URL`);
 - the Human Seal uses `app.<DOMAIN>` (passkeys need HTTPS; register again there on each laptop);
 - Hub sign-in by name is off (`HUB_DEV_LOGIN=0`): use GitHub sign-in (step 8);
@@ -16,7 +18,7 @@ What the deploy does differently from a laptop (all in `infra/docker-compose.pro
 2. **Server.** AWS Console → region **Mumbai (ap-south-1)** → EC2 → Launch instance: Ubuntu 24.04, **t3.large**,
    new key pair `mcpify.pem`, security group: SSH from *My IP*, HTTP + HTTPS from anywhere, **30 GB gp3**.
 3. **Fixed IP.** EC2 → Elastic IPs → Allocate → Associate with the instance.
-4. **DNS** (skip for sslip.io): A record `*` (or `api`, `mcp`, `app`, `scholarship`, `fees`, `buspass`) → the Elastic IP.
+4. **DNS** (skip for sslip.io): A record `*` (or `api`, `mcp`, `app`, `hub`, `scholarship`, `fees`, `buspass`) → the Elastic IP.
 5. **Install.**
    ```bash
    chmod 400 mcpify.pem && ssh -i mcpify.pem ubuntu@<IP>
@@ -26,11 +28,13 @@ What the deploy does differently from a laptop (all in `infra/docker-compose.pro
 6. **Configure.** `cp .env.aws.example .env && nano .env`: `DOMAIN`, `POSTGRES_PASSWORD` and `LAB_TOKEN`
    (`openssl rand -hex 16`), optionally `ANTHROPIC_API_KEY`. Never commit this file.
 7. **Start.** `./infra/deploy.sh up` (first build 10-15 min), then `./infra/deploy.sh status`: every URL should say 200.
-8. **Hub sign-in.** github.com → Settings → Developer settings → OAuth Apps → New: homepage `https://app.<DOMAIN>`,
+8. **Hub sign-in.** github.com → Settings → Developer settings → OAuth Apps → New: homepage `https://hub.<DOMAIN>`,
    callback `https://api.<DOMAIN>/hub/auth/github/callback`. Put `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
    `HUB_MAINTAINERS=<your logins>` into `.env`, then `./infra/deploy.sh up` again.
 9. **Use it.**
    - Dashboard `https://app.<DOMAIN>` (Human Seal: `/seal/setup` once per laptop), live view `https://mcp.<DOMAIN>/`.
+   - Hub `https://hub.<DOMAIN>` (community tools; "For website owners →" links back to the dashboard).
+     Every website's tools: `https://app.<DOMAIN>/sites` (owners) and `https://hub.<DOMAIN>/hub/sites` (everyone).
    - Claude: `claude mcp add --transport http mcpify https://mcp.<DOMAIN>/mcp`
    - Extension for the deployed portals (on a laptop):
      `MCPIFY_DEMO_ORIGINS=https://scholarship.<DOMAIN>,https://fees.<DOMAIN>,https://buspass.<DOMAIN> MCPIFY_API_BASE=https://api.<DOMAIN> pnpm --filter @mcpify/extension build`

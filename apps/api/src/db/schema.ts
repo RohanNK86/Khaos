@@ -161,6 +161,13 @@ export const sealCredentials = pgTable("seal_credentials", {
   transports: jsonb("transports").$type<string[]>().notNull().default([]),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
+/** The seal password (one per user): only a salted scrypt hash, never the password. */
+export const sealPasswords = pgTable("seal_passwords", {
+  user: text("user").primaryKey(),
+  /** "scrypt$N$r$p$<salt b64>$<hash b64>" */
+  hash: text("hash").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
 // ── Hub Q&A + AI explainers (01-CONTRACTS §19) ──────────────────────────────
 export const hubQuestions = pgTable("hub_questions", {
   id: text("id").primaryKey(),

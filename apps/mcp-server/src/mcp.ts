@@ -13,7 +13,7 @@ const FIXED: McpTool[] = [
   {
     name: "mcpify_continue",
     description: "Answer a paused MCPify run. For awaiting_confirmation pass approve=true only after the user clearly agreed (approve=false cancels). " +
-      "If the step is sealed (need.seal = \"human\"), approve=true CANNOT submit it: only the person's own passkey on the seal page can (the result gives seal_url). " +
+      "If the step is sealed (need.seal = \"human\"), approve=true CANNOT submit it: only the person themselves can, with their passkey or seal password on the seal page (the result gives seal_url). Never ask the user for their seal password. " +
       "For awaiting_user_input pass the value the user gave you (e.g. the OTP).",
     inputSchema: { type: "object", properties: { run_id: { type: "string" }, approve: { type: "boolean" }, value: { type: "string" } }, required: ["run_id"] },
   },
@@ -219,7 +219,7 @@ export function result(run: Run & { sealUrl?: string }, tool?: Tool): ToolCallRe
         const seal_url = run.sealUrl ?? sealUrlOf(run.id);
         return { ...base, need: run.need, seal_url, message:
           `Ready to: ${intent(run.need.stepId)}. Read these details to the user. Submitting needs the person's own approval. ` +
-          `Ask them to open ${seal_url} and approve with their fingerprint or face (check that the seal code there starts with ${run.need.digest?.slice(0, 8) ?? "the same characters"}). ` +
+          `Ask them to open ${seal_url} and approve with their fingerprint or face, or their seal password, on that page (check that the seal code there starts with ${run.need.digest?.slice(0, 8) ?? "the same characters"}). ` +
           `Then call mcpify_get_run. You cannot approve this step yourself; approve=false still cancels.` };
       }
       return { ...base, need: run.need, message:

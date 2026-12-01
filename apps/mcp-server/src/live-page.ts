@@ -1,29 +1,35 @@
 /** Live run view served at GET / (stands in for the dashboard during the demo). */
 export const LIVE_PAGE = String.raw`<!doctype html><html><head><meta charset="utf-8"><title>MCPify · live runs</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--cream:#F8F2E4;--ink:#1A1A1A;--orange:#FD9B36;--accent:#E8590C}
-*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif}
-header{display:flex;align-items:center;gap:14px;padding:16px 28px;border-bottom:3px solid var(--ink)}
-h1{font-family:"Archivo Black",system-ui;font-size:28px;margin:0}h1 span{color:var(--accent)}
-.tag{border:2px solid var(--ink);padding:2px 10px;font-weight:700;background:#fff;box-shadow:3px 3px 0 var(--ink)}
-main{display:grid;grid-template-columns:300px 1fr;gap:22px;padding:22px 28px}
-.card{background:#fff;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:14px 16px}
-.runs .r{padding:10px;border:2px solid var(--ink);margin-bottom:10px;cursor:pointer;background:var(--cream)}
-.runs .r.sel{background:var(--orange)}.r b{display:block;font-size:14px}.r small{font-size:12px}
-.st{display:inline-block;padding:1px 8px;border:2px solid var(--ink);font-weight:700;font-size:12px;text-transform:uppercase}
-.succeeded{background:#9be59b}.failed{background:#ff8a80}.running{background:#fff3a0}.awaiting_confirmation,.awaiting_user_input{background:var(--orange)}
-.dry_run_complete{background:#a7d3ff}.stopped{background:#ddd}
-.step{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:start;padding:9px 0;border-bottom:1px dashed #bbb}
-.dot{width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
-.passed .dot{background:#9be59b}.failed .dot{background:#ff8a80}.awaiting .dot{background:var(--orange)}.blocked_dry_run .dot{background:#a7d3ff}.skipped .dot{background:#ddd}
-.risk{font-size:11px;font-weight:700;padding:1px 6px;border:2px solid var(--ink)}.read{background:#eee}.fill{background:#cfe3ff}.commit{background:var(--orange)}.auth{background:#ff8a80}
-.chk{font-size:12px;color:#333}.chk i{font-style:normal;font-weight:700}.ok{color:#11772b}.bad{color:#c62828}
-.need{background:var(--orange);border:3px solid var(--ink);padding:12px;margin:12px 0;box-shadow:4px 4px 0 var(--ink)}
+:root{--cream:#F7F7F2;--ink:#111111;--orange:#E96B3D;--accent:#E96B3D;--line:#BDBDB5;--hair:#E2E2DA;--muted:#6b6b66;--ok:#cad8bb;--bad:#eba99c}
+*{box-sizing:border-box}::selection{background:var(--orange);color:var(--ink)}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+body{margin:0;background-color:var(--cream);background-image:linear-gradient(to right,rgb(17 17 17/.035) 1px,transparent 1px),linear-gradient(to bottom,rgb(17 17 17/.035) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
+header{display:flex;align-items:center;gap:14px;padding:14px 28px;background:var(--ink);color:var(--cream)}
+h1,h3{font-family:"Chakra Petch",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+h1{font-size:24px;margin:0}h1 span{color:var(--orange)}
+h3{font-size:17px;padding-bottom:10px;border-bottom:1px solid var(--hair)}
+.tag{border:1px solid #3a3a3a;padding:2px 8px;font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#a9a9a2}
+#clock{font-family:"Chakra Petch",sans-serif;font-weight:600;letter-spacing:.06em;font-variant-numeric:tabular-nums;color:#a9a9a2}
+main{display:grid;grid-template-columns:300px 1fr;gap:20px;padding:20px 28px}
+.card{background:#fff;border:1px solid var(--line);padding:14px 16px;animation:in .38s cubic-bezier(.16,1,.3,1) both}
+.runs .r{padding:9px 10px;border:1px solid var(--line);margin-bottom:8px;cursor:pointer;background:var(--cream);transition:border-color .16s,background-color .2s}
+.runs .r:hover{border-color:var(--ink)}
+.runs .r.sel{background:var(--orange);border-color:var(--orange)}.r b{display:block;font-size:14px}.r small{font-size:12px;font-variant-numeric:tabular-nums}
+.st{display:inline-block;padding:1px 6px;border:1px solid rgb(17 17 17/.28);font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}
+.succeeded{background:var(--ok)}.failed{background:var(--bad)}.running{background:#ece2bf}.awaiting_confirmation,.awaiting_user_input{background:var(--orange)}
+.dry_run_complete{background:#dde5e9}.stopped{background:#d6d6ce}
+.step{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:start;padding:9px 0;border-bottom:1px solid var(--hair)}
+.dot{width:24px;height:24px;border:1px solid var(--ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;transition:background-color .3s}
+.passed .dot{background:var(--ok)}.failed .dot{background:var(--bad)}.awaiting .dot{background:var(--orange)}.blocked_dry_run .dot{background:#dde5e9}.skipped .dot{background:#d6d6ce}
+.risk{font-family:"Chakra Petch",sans-serif;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border:1px solid rgb(17 17 17/.28)}.read{background:#e6e6df}.fill{background:#dde5e9}.commit{background:var(--orange)}.auth{background:var(--bad)}
+.chk{font-size:12px;color:#444}.chk i{font-style:normal;font-weight:600}.ok{color:#3b5a28}.bad{color:#a3291c}
+.need{background:var(--orange);border:1px solid var(--orange);padding:12px;margin:12px 0}
 .need table{border-collapse:collapse}.need td{padding:2px 10px 2px 0}
-.kpis{display:flex;gap:14px;margin:10px 0 14px}.kpi{border:2px solid var(--ink);padding:6px 12px;background:var(--cream)}.kpi b{font-family:"Archivo Black";font-size:20px;display:block}
-.out{background:#9be59b;border:3px solid var(--ink);padding:12px;margin-top:12px;font-size:18px}
-code{background:#eee;padding:0 4px}
+.kpis{display:flex;flex-wrap:wrap;gap:0;margin:10px 0 14px;border:1px solid var(--line)}.kpi{flex:1;min-width:120px;border-right:1px solid var(--line);padding:6px 12px;background:#fff;font-family:"Chakra Petch",sans-serif;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.kpi:last-child{border-right:0}.kpi b{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:24px;letter-spacing:0;display:block;color:var(--ink);font-variant-numeric:tabular-nums}
+.out{background:var(--ok);border:1px solid var(--line);padding:12px;margin-top:12px;font-size:18px}
+code{font-family:ui-monospace,Menlo,monospace;background:#efefe9;padding:0 4px}
 </style></head><body>
 <header><h1>MCP<span>ify</span></h1><span class="tag">live runs</span><span style="margin-left:auto" id="clock"></span></header>
 <main><section class="card runs"><h3 style="margin-top:0">Runs</h3><div id="runs">No runs yet. Ask your agent to use a tool.</div></section>

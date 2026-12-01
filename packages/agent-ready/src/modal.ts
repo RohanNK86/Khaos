@@ -11,19 +11,27 @@ export interface PauseUi {
 
 const CSS = `
 :host{all:initial}
-.wrap{position:fixed;inset:0;background:rgba(26,26,26,.35);display:flex;align-items:center;justify-content:center;z-index:2147483646;font-family:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;color:#1A1A1A}
-.card{background:#F8F2E4;border:3px solid #1A1A1A;box-shadow:6px 6px 0 #1A1A1A;border-radius:10px;width:min(420px,calc(100vw - 32px));padding:18px 20px;box-sizing:border-box}
-.tag{display:inline-block;background:#FD9B36;border:2px solid #1A1A1A;border-radius:6px;padding:2px 8px;font-weight:800;font-size:12px;letter-spacing:.04em}
-h2{font-family:"Archivo Black","Arial Black",system-ui,sans-serif;font-size:19px;margin:10px 0 6px}
-p{margin:6px 0 10px;font-size:14px;line-height:1.4}
-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0 14px;font-size:13px;max-height:40vh;overflow:auto}
-dt{font-weight:700}dd{margin:0;overflow-wrap:anywhere}
-input{width:100%;box-sizing:border-box;padding:9px 10px;border:2px solid #1A1A1A;border-radius:6px;font:inherit;font-size:16px;background:#fff;margin-bottom:12px}
+.wrap{position:fixed;inset:0;background:rgba(17,17,17,.45);display:flex;align-items:center;justify-content:center;z-index:2147483646;font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;animation:fade .2s ease both}
+.card{background:#fff;border:1px solid #111;width:min(420px,calc(100vw - 32px));padding:18px 20px;box-sizing:border-box;box-shadow:0 18px 40px -12px rgba(17,17,17,.35);animation:rise .32s cubic-bezier(.16,1,.3,1) both}
+.tag{display:inline-flex;align-items:center;gap:5px;background:#E96B3D;padding:2px 8px;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+.tag::before{content:"";width:5px;height:5px;background:currentColor}
+h2{font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.02em;font-size:20px;line-height:1.1;margin:12px 0 6px}
+p{margin:6px 0 10px;font-size:14px;line-height:1.45}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0 14px;font-size:13px;max-height:40vh;overflow:auto;border-top:1px solid #E2E2DA;padding-top:8px}
+dt{font-weight:600;color:#555}dd{margin:0;overflow-wrap:anywhere}
+input{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #BDBDB5;font:inherit;font-size:16px;background:#fff;margin-bottom:12px;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus{border-color:#111;box-shadow:0 0 0 2px rgba(233,107,61,.35)}
 .row{display:flex;gap:10px;justify-content:flex-end}
-button{font:inherit;font-weight:800;border:2px solid #1A1A1A;border-radius:6px;padding:8px 14px;cursor:pointer;box-shadow:3px 3px 0 #1A1A1A;background:#fff;color:#1A1A1A}
-button.go{background:#FD9B36}
-button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1A1A1A}
-.pill{position:fixed;right:16px;bottom:16px;z-index:2147483645;background:#F8F2E4;border:2px solid #1A1A1A;box-shadow:3px 3px 0 #1A1A1A;border-radius:8px;padding:6px 10px;font:600 13px "Space Grotesk",system-ui,sans-serif;color:#1A1A1A;max-width:min(360px,calc(100vw - 32px))}
+button{font:inherit;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;font-size:14px;letter-spacing:.05em;text-transform:uppercase;border:1px solid #111;padding:8px 14px;cursor:pointer;background:#fff;color:#111;transition:background-color .16s,color .16s,border-color .16s}
+button:hover{background:#111;color:#F7F7F2}
+button:focus-visible{outline:2px solid #E96B3D;outline-offset:2px}
+button.go{background:#E96B3D;border-color:#E96B3D}
+button.go:hover{background:#111;border-color:#111;color:#E96B3D}
+button:active{transform:translateY(1px)}
+.pill{position:fixed;right:16px;bottom:16px;z-index:2147483645;background:#111;color:#F7F7F2;border:1px solid #111;padding:6px 10px;font:600 13px "IBM Plex Sans",system-ui,sans-serif;max-width:min(360px,calc(100vw - 32px));animation:rise .3s cubic-bezier(.16,1,.3,1) both}
+@keyframes fade{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.wrap,.card,.pill{animation:none}}
 `;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

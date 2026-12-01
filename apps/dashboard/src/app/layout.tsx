@@ -19,7 +19,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           {/* `site-header` is hidden by the citizen Seal page; keep the class. */}
           <aside className="site-header sidebar">
             <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-5 max-lg:py-3">
-              <Link href="/" className="font-display text-[1.9rem] font-extrabold uppercase leading-none tracking-tight text-cream no-underline">
+              <Link href="/" className="font-display text-[1.65rem] font-bold uppercase leading-none tracking-tight text-cream no-underline">
                 MCP<span className="text-orange">ify</span>
               </Link>
               {source.mock && (

@@ -18,8 +18,8 @@ function setBanner(on: boolean) {
   b.textContent = "DRY RUN: nothing will be sent";
   b.setAttribute("style", [
     "position:fixed", "top:0", "left:50%", "transform:translateX(-50%)", "z-index:2147483647",
-    "background:#FD9B36", "color:#1A1A1A", "border:3px solid #1A1A1A", "border-top:0", "box-shadow:4px 4px 0 #1A1A1A",
-    "padding:6px 16px", "font:800 14px system-ui,sans-serif", "letter-spacing:.04em", "border-radius:0 0 8px 8px",
+    "background:#E96B3D", "color:#111111", "border:1px solid #111111", "border-top:0",
+    "padding:5px 16px", "font:700 13px \"Chakra Petch\",system-ui,sans-serif", "letter-spacing:.07em", "text-transform:uppercase",
   ].join(";"));
   document.documentElement.appendChild(b);
 }

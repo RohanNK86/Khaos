@@ -113,17 +113,17 @@ export function explainerPage(title: string, scenes: HubExplainerScene[], speed 
   const data = JSON.stringify({ scenes, ms }).replace(/</g, "\\u003c");
   return `<!doctype html><html><head><meta charset="utf-8"><title>playing</title><style>
 *{box-sizing:border-box;margin:0}
-body{width:1280px;height:720px;overflow:hidden;background:#FFF6E6;color:#1A1A1A;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.top{height:64px;display:flex;align-items:center;gap:16px;padding:0 48px;border-bottom:4px solid #1A1A1A;background:#fff}
-.logo{background:#FD9B36;border:3px solid #1A1A1A;padding:4px 12px;font-weight:900;box-shadow:3px 3px 0 #1A1A1A}
-.q{font-weight:700;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
-.n{font-weight:800;font-size:18px}
+body{width:1280px;height:720px;overflow:hidden;background-color:#F7F7F2;background-image:linear-gradient(to right,rgb(17 17 17/.035) 1px,transparent 1px),linear-gradient(to bottom,rgb(17 17 17/.035) 1px,transparent 1px);background-size:32px 32px;color:#111;font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+.top{height:64px;display:flex;align-items:center;gap:16px;padding:0 48px;background:#111;color:#F7F7F2}
+.logo{background:#E96B3D;color:#111;padding:4px 12px;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.q{font-weight:600;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.n{font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;font-size:18px;letter-spacing:.06em;color:#a9a9a2;font-variant-numeric:tabular-nums}
 .stage{padding:44px 64px 0;height:480px}
-h1{font-size:56px;line-height:1.05;margin-bottom:28px;animation:in .5s ease-out both}
-li{font-size:30px;line-height:1.3;margin:0 0 14px 34px;animation:in .5s ease-out both}
-li::marker{color:#FD9B36}
-.cap{position:absolute;left:48px;right:48px;bottom:44px;background:#1A1A1A;color:#fff;font-size:24px;line-height:1.35;padding:14px 22px;border-radius:10px}
-.bar{position:absolute;left:0;bottom:0;height:12px;background:#FD9B36;width:0}
+h1{font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:-.01em;font-size:52px;line-height:1.05;margin-bottom:28px;padding-bottom:18px;border-bottom:1px solid #111;animation:in .5s cubic-bezier(.16,1,.3,1) both}
+li{font-size:30px;line-height:1.3;margin:0 0 14px 34px;animation:in .5s cubic-bezier(.16,1,.3,1) both}
+li::marker{color:#E96B3D}
+.cap{position:absolute;left:48px;right:48px;bottom:44px;background:#111;color:#F7F7F2;font-size:24px;line-height:1.35;padding:14px 22px}
+.bar{position:absolute;left:0;bottom:0;height:8px;background:#E96B3D;width:0}
 @keyframes in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 </style></head><body>
 <div class="top"><span class="logo">MCPify Hub</span><span class="q">${esc(title)}</span><span class="n" id="n"></span></div>

@@ -33,7 +33,7 @@ export default async function Home() {
   return (
     <div className="space-y-6">
       <div className="animate-panel-in border-b border-ink pb-6">
-        <h1 className="text-[clamp(2.8rem,6vw,5rem)]">
+        <h1 className="text-[clamp(2.3rem,4.8vw,4rem)]">
           Your site, <span className="text-orange">agent-ready.</span>
         </h1>
         <p className="mt-3 max-w-[68ch] text-lg text-neutral-700">
@@ -59,7 +59,7 @@ export default async function Home() {
           ) : (
             <ul className="space-y-2.5">
               {byStatus.map(([status, n], i) => (
-                <li key={status} className="grid grid-cols-[9.5rem_1fr_2.5rem] items-center gap-3">
+                <li key={status} className="grid grid-cols-[11.5rem_1fr_2.5rem] max-sm:grid-cols-[8rem_1fr_2rem] items-center gap-3">
                   <span className="panel-label truncate !text-ink">{humanize(status)}</span>
                   <span className="h-2.5 bg-cream">
                     <span

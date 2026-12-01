@@ -6,7 +6,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-7 flex animate-panel-in flex-wrap items-end justify-between gap-4 border-b border-ink pb-5">
       <div className="min-w-0">
-        <h1 className="text-[clamp(2.4rem,4.5vw,3.6rem)]">{title}</h1>
+        <h1 className="text-[clamp(2rem,3.6vw,2.9rem)]">{title}</h1>
         {subtitle && <div className="mt-2 max-w-[70ch] text-base text-neutral-700">{subtitle}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
@@ -53,7 +53,7 @@ export function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="animate-panel-in border border-line bg-paper px-4 pb-3 pt-2.5">
       <div className="panel-label">{label}</div>
-      <div className="mt-1 font-display text-[2.6rem] font-extrabold leading-none tabular-nums">{value}</div>
+      <div className="mt-1 font-display text-[2.25rem] font-bold leading-none tabular-nums">{value}</div>
     </div>
   );
 }

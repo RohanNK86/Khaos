@@ -4,3 +4,4 @@ export { optionAliases, applyOptionAliases, type OptionAliases } from "./options
 export { runSandbox, retargetTool, type SandboxOptions } from "./sandbox.js";
 export { signatureOf, scoreCandidate, rank, pickConfident, MIN_SCORE, MIN_MARGIN } from "./match.js";
 export { textSim, identSim, optionSim } from "./text.js";
+export { canaryInputs, explainRepair, healthFromRun, sampleFromPattern } from "./watchdog.js";

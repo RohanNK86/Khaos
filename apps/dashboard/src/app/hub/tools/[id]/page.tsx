@@ -54,7 +54,7 @@ export default async function HubTool({ params }: { params: Promise<{ id: string
             </div>
             {l.health.detail && <p className="mt-3 text-neutral-700">Last check: {l.health.detail}{l.health.checkedAt ? ` (${formatTime(l.health.checkedAt)})` : ""}</p>}
             {!l.verified && (
-              <p className="mt-3 border-l-4 border-accent pl-3">
+              <p className="mt-3 border border-line bg-cream p-3">
                 <b>Preview mode:</b> until a maintainer verifies it, this tool only runs as a dry run. It fills and checks every step, sends
                 nothing, and the person presses the final button themselves.
               </p>
@@ -130,7 +130,7 @@ export default async function HubTool({ params }: { params: Promise<{ id: string
             </p>
             <div className="mb-4 flex flex-col gap-3">
               {fixes.map((f) => (
-                <div key={f.id} className="border-2 border-ink bg-white p-3">
+                <div key={f.id} className="border border-line bg-white p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <b>@{f.author}</b>
                     <StatusBadge status={f.status} />

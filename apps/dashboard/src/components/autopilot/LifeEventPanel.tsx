@@ -123,7 +123,7 @@ export function LifeEventPanel({ details, personaName, liveUrl, onActive }: { de
             const state = stepState(i);
             const r: Run | undefined = run?.runs[i];
             return (
-              <li key={s.toolName} className={`border-[3px] border-ink p-3 transition-colors duration-500 ${LOOK[state].bg}`}>
+              <li key={s.toolName} className={`border border-line p-3 transition-colors duration-500 ${LOOK[state].bg}`}>
                 <div className="text-xs font-bold uppercase tracking-wide">Step {i + 1} · {LOOK[state].word}</div>
                 <div className="mt-1 font-display text-lg leading-tight">{s.toolName.split("__")[1]?.replaceAll("_", " ")}</div>
                 <div className="text-sm">{s.why}</div>
@@ -139,7 +139,7 @@ export function LifeEventPanel({ details, personaName, liveUrl, onActive }: { de
 
       {run?.status === "awaiting_input" && <NeedsInput run={run} onUpdate={setRun} />}
 
-      <div className="border-[3px] border-ink">
+      <div className="border border-line">
         <div className="flex items-center justify-between bg-ink px-3 py-1 text-sm font-bold text-cream">
           <span>Live run view (check → do → verify)</span>
           <a href={liveUrl} target="_blank" rel="noreferrer" className="text-cream underline">open ↗</a>
@@ -173,7 +173,7 @@ function NeedsInput({ run, onUpdate }: { run: CascadeRunDetail; onUpdate: (r: Ca
 
   if (!keys.length && !need) return null;
   return (
-    <form className="flex flex-col gap-2 border-[3px] border-ink bg-yellow-100 p-3" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+    <form className="flex flex-col gap-2 border border-line bg-yellow-100 p-3" onSubmit={(e) => { e.preventDefault(); void send(); }}>
       <p className="font-bold">{keys.length ? "The next form needs a few details (typed by the person, never guessed):" : need?.prompt}</p>
       {(keys.length ? keys : need ? [need.param] : []).map((k) => (
         <label key={k} className="flex flex-col text-sm font-bold">

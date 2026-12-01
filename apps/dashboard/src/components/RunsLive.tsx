@@ -15,8 +15,8 @@ export function RunsLive({ initial }: { initial: RunRow[] }) {
   }, []);
   return (
     <>
-      <p className="mb-3 flex items-center gap-2 text-sm font-bold">
-        <span className="inline-block h-3 w-3 animate-pulse rounded-full border-2 border-ink bg-green-400" />
+      <p className="panel-label mb-3 flex items-center gap-2 !text-ink">
+        <span className="inline-block h-2 w-2 animate-pulse bg-orange" />
         Live · refreshes every 2 s {error && <span className="text-red-700">({error})</span>}
       </p>
       {data.runs.length === 0 ? (

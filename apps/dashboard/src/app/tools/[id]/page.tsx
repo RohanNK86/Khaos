@@ -86,7 +86,7 @@ export default async function ToolPage({
               <li key={t.version}>
                 <Link
                   href={`/tools/${id}?v=${t.version}`}
-                  className={`block border-[3px] border-ink px-3 py-2 no-underline ${t.version === shown.version ? "bg-orange" : "bg-cream hover:bg-white"}`}
+                  className={`block border px-3 py-2 no-underline transition-colors ${t.version === shown.version ? "border-orange bg-orange" : "border-line bg-cream hover:border-ink hover:bg-white"}`}
                 >
                   <span className="font-bold">v{t.version}</span> · {formatTime(t.updatedAt)}
                   {t.version === latest.version && <span className="ml-2 badge bg-white">latest</span>}

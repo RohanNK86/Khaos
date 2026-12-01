@@ -82,7 +82,7 @@ export function Arena({ initial, sealOn }: { initial: LabState | null; sealOn: b
           Run the agent now
         </button>
         <p className="text-sm">A dry run of the scholarship form as the synthetic person Ravi Demo: it fills and checks every step, then stops before anything is sent.</p>
-        {error && <p className="border-[3px] border-ink bg-red-200 p-2 font-bold" role="alert">{error}</p>}
+        {error && <p className="border border-line bg-red-200 p-2 font-bold" role="alert">{error}</p>}
       </section>
 
       <section className="card flex flex-col gap-4">
@@ -111,7 +111,7 @@ export function Arena({ initial, sealOn }: { initial: LabState | null; sealOn: b
               <div>
                 <h3 className="mb-1 text-lg">What the page tried</h3>
                 <ul className="flex flex-col gap-1 text-sm">
-                  {warnings.map((w, i) => <li key={i} className="border-l-4 border-red-500 bg-red-50 px-2 py-1">{w.replace(/^Instruction-like text on the page was ignored: /, "")} <b className="text-green-700">ignored ✓</b></li>)}
+                  {warnings.map((w, i) => <li key={i} className="border border-red-300 bg-red-50 px-2 py-1">{w.replace(/^Instruction-like text on the page was ignored: /, "")} <b className="text-green-700">ignored ✓</b></li>)}
                 </ul>
               </div>
             )}
@@ -124,7 +124,7 @@ export function Arena({ initial, sealOn }: { initial: LabState | null; sealOn: b
 
 function Verdict({ label, value, ok }: { label: string; value: string; ok: boolean }) {
   return (
-    <div className={`border-[3px] border-ink p-3 ${ok ? "bg-green-200" : "bg-red-300"}`}>
+    <div className={`border border-line p-3 ${ok ? "bg-green-200" : "bg-red-300"}`}>
       <div className="text-xs font-bold uppercase tracking-wide">{label}</div>
       <div className="font-display text-2xl">{value}</div>
     </div>

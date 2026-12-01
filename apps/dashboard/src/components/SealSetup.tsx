@@ -42,7 +42,7 @@ export function SealSetup({ initial }: { initial: SealStatus }) {
           </button>
           <span className="badge bg-white text-base" aria-live="polite">{status.registered} passkey{status.registered === 1 ? "" : "s"} registered</span>
         </div>
-        {msg && <p className={`mt-4 border-[3px] border-ink p-3 text-lg font-bold ${msg.ok ? "bg-green-200" : "bg-red-200"}`} role="status">{msg.ok ? "✓ " : ""}{msg.text}</p>}
+        {msg && <p className={`mt-4 border border-line p-3 text-lg font-bold ${msg.ok ? "bg-green-200" : "bg-red-200"}`} role="status">{msg.ok ? "✓ " : ""}{msg.text}</p>}
         <ul className="mt-6 list-disc space-y-1 pl-6 text-base">
           <li>Seal is {status.enabled ? <b>on</b> : <b>off (HUMAN_SEAL=0): approvals are not gated</b>}.</li>
           {status.fallback === "code" && <li>Fallback code is on for laptops without a fingerprint reader. It is labelled as a fallback, not a passkey.</li>}

@@ -27,11 +27,11 @@ function Checks({ label, results }: { label: string; results: { ok: boolean; det
 
 export function RunTimeline({ entries, blobHref }: { entries: TimelineEntry[]; blobHref: (id: string) => string }) {
   return (
-    <ol className="relative ml-5 border-l-[3px] border-ink">
+    <ol className="relative ml-4 border-l border-line">
       {entries.map(({ step, trace, state }) => (
         <li key={step.id} className={`relative pb-5 pl-8 ${state === "pending" ? "opacity-50" : ""}`}>
           <span
-            className={`absolute -left-[17px] top-0 flex h-8 w-8 items-center justify-center rounded-full border-[3px] border-ink font-bold ${state === "pending" ? "bg-white" : statusClass(state)}`}
+            className={`absolute -left-[14px] top-0 flex h-7 w-7 items-center justify-center border border-ink text-sm font-bold transition-colors duration-300 ${state === "pending" ? "bg-white" : statusClass(state)}`}
           >
             {ICONS[state]}
           </span>

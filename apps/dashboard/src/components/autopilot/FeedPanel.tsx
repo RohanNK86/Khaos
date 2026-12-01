@@ -27,7 +27,7 @@ export function FeedPanel({ active }: { active: boolean }) {
         ) : (
           <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto text-sm">
             {data.attacks.map((a, i) => (
-              <li key={`${a.runId}-${i}`} className="border-l-4 border-red-500 bg-red-50 px-2 py-1">
+              <li key={`${a.runId}-${i}`} className="border border-red-300 bg-red-50 px-2 py-1">
                 <span className="break-words">{a.text.replace(/^Instruction-like text on the page was ignored: /, "")}</span>
                 <span className="ml-1 whitespace-nowrap font-bold text-green-700">ignored ✓</span>
               </li>
@@ -48,7 +48,7 @@ export function FeedPanel({ active }: { active: boolean }) {
             {data.receipts.map((r, i) => (
               <li key={r.id} className="flex flex-col items-stretch">
                 {i > 0 && <span className="mx-auto h-3 w-1 bg-ink" aria-hidden />}
-                <Link href={`/receipts/${r.id}`} className={`border-[3px] border-ink px-2 py-1 text-sm no-underline ${data.chain.brokenAt === r.id || data.chain.tampered === r.id ? "bg-red-300" : "bg-white hover:bg-cream"}`}>
+                <Link href={`/receipts/${r.id}`} className={`border border-line px-2 py-1 text-sm no-underline ${data.chain.brokenAt === r.id || data.chain.tampered === r.id ? "bg-red-300" : "bg-white hover:bg-cream"}`}>
                   <b>{r.tool}</b> {r.sealed && <span className="badge bg-green-200">sealed</span>}
                   <div className="font-mono text-xs">prev {r.prevHash ? `${r.prevHash.slice(0, 10)}…` : "(none)"} · {formatTime(r.issuedAt)}</div>
                 </Link>
@@ -65,7 +65,7 @@ export function FeedPanel({ active }: { active: boolean }) {
         </div>
         <ul className="grid grid-cols-2 gap-2">
           {data.weather.map((h) => (
-            <li key={h.toolId} className={`border-[3px] border-ink p-2 text-sm ${WEATHER[h.status].bg}`} title={h.note}>
+            <li key={h.toolId} className={`border border-line p-2 text-sm ${WEATHER[h.status].bg}`} title={h.note}>
               <div className="font-bold leading-tight">{h.toolName.replaceAll("_", " ")}</div>
               <div className="text-xs">{WEATHER[h.status].word}</div>
             </li>

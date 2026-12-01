@@ -47,7 +47,7 @@ function Proposal({ row, actions }: { row: Row; actions: boolean }) {
         <b>Why:</b> {p.reason}
       </p>
       <div className="mb-4 grid gap-4 md:grid-cols-3">
-        <div className="border-[3px] border-ink bg-cream p-3">
+        <div className="border border-line bg-cream p-3">
           <p className="text-sm font-bold uppercase">Evidence</p>
           <ul className="list-inside list-disc">
             {p.evidence.failedChecks.map((c) => (
@@ -66,12 +66,12 @@ function Proposal({ row, actions }: { row: Row; actions: boolean }) {
             </>
           )}
         </div>
-        <div className={`border-[3px] border-ink p-3 ${p.sandbox.passed ? "bg-green-200" : "bg-red-200"}`}>
+        <div className={`border border-line p-3 ${p.sandbox.passed ? "bg-green-200" : "bg-red-200"}`}>
           <p className="text-sm font-bold uppercase">Sandbox replay</p>
           <p className="font-bold">{p.sandbox.passed ? "✅ passed" : "❌ failed"}</p>
           <p>{p.sandbox.detail}</p>
         </div>
-        <div className="border-[3px] border-ink bg-white p-3">
+        <div className="border border-line bg-white p-3">
           <p className="text-sm font-bold uppercase">Confidence</p>
           <p className="font-display text-3xl">{percent(p.confidence)}</p>
           <p>

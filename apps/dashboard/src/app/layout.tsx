@@ -14,31 +14,38 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const source = await requestSource();
   return (
     <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* Plain stylesheet link (not next/font) so offline builds never fail; system fallbacks are in globals.css. */}
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&display=swap"
-        />
-      </head>
-      <body className="min-h-screen">
-        <header className="site-header flex flex-wrap items-center gap-4 border-b-[3px] border-ink bg-cream px-8 py-4">
-          <Link href="/" className="font-display text-3xl no-underline">
-            MCP<span className="text-accent">ify</span>
-          </Link>
-          <span className="badge bg-white">owner dashboard</span>
-          {source.mock && (
-            <span className="badge bg-yellow-200" title={source.reason}>
-              mock data
-            </span>
-          )}
-          <div className="ml-auto">
+      <body>
+        <div className="shell">
+          {/* `site-header` is hidden by the citizen Seal page; keep the class. */}
+          <aside className="site-header sidebar">
+            <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-5 max-lg:py-3">
+              <Link href="/" className="font-display text-[1.9rem] font-extrabold uppercase leading-none tracking-tight text-cream no-underline">
+                MCP<span className="text-orange">ify</span>
+              </Link>
+              {source.mock && (
+                <span className="badge border-orange text-orange lg:hidden" title={source.reason}>
+                  mock data
+                </span>
+              )}
+            </div>
+            <p className="px-5 pb-4 font-display text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#8f8f88] max-lg:hidden">
+              Owner dashboard
+            </p>
             <Nav />
-          </div>
-        </header>
-        <main className="mx-auto max-w-7xl px-8 py-8">{children}</main>
+            <div className="mt-auto border-t border-[#2a2a2a] px-5 py-4 max-lg:hidden">
+              {source.mock ? (
+                <span className="badge border-orange text-orange" title={source.reason}>
+                  mock data
+                </span>
+              ) : (
+                <span className="badge border-[#3a3a3a] text-[#a9a9a2]">live api</span>
+              )}
+            </div>
+          </aside>
+          <main className="main">
+            <div className="mx-auto max-w-[1440px] px-5 py-7 sm:px-8 lg:px-10 lg:py-9">{children}</div>
+          </main>
+        </div>
       </body>
     </html>
   );

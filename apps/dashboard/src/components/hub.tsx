@@ -16,13 +16,13 @@ const TABS = [
 /** Hub header: tabs + who is signed in. */
 export function HubBar({ me, active }: { me?: HubMe; active: string }) {
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-3 border-b-[3px] border-ink pb-4">
-      <span className="font-display text-2xl">
-        MCPify <span className="text-accent">Hub</span>
+    <div className="mb-6 flex flex-wrap items-center gap-3 border-b border-ink pb-4">
+      <span className="font-display text-3xl font-extrabold uppercase">
+        MCPify <span className="text-orange">Hub</span>
       </span>
       <nav className="flex flex-wrap gap-2">
         {TABS.map(([href, label]) => (
-          <Link key={href} href={href} className={`border-2 border-ink px-3 py-1 font-bold no-underline ${active === href ? "bg-orange" : "bg-white hover:bg-cream"}`}>
+          <Link key={href} href={href} className={`border px-3 py-1 font-display font-bold uppercase tracking-[0.06em] no-underline transition-colors ${active === href ? "border-orange bg-orange" : "border-line bg-white hover:border-ink hover:bg-ink hover:text-cream"}`}>
             {label}
           </Link>
         ))}
@@ -50,10 +50,10 @@ export function HubBar({ me, active }: { me?: HubMe; active: string }) {
 export function Avatar({ login, url, size = 28 }: { login: string; url?: string; size?: number }) {
   if (url) {
     // eslint-disable-next-line @next/next/no-img-element -- remote GitHub avatars, no image optimisation needed
-    return <img src={url} alt="" width={size} height={size} className="rounded-full border-2 border-ink" />;
+    return <img src={url} alt="" width={size} height={size} className="rounded-full border border-ink" />;
   }
   return (
-    <span className="inline-flex items-center justify-center rounded-full border-2 border-ink bg-orange font-bold" style={{ width: size, height: size }}>
+    <span className="inline-flex items-center justify-center rounded-full border border-ink bg-orange font-bold" style={{ width: size, height: size }}>
       {login.slice(0, 1).toUpperCase()}
     </span>
   );

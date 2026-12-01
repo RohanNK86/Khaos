@@ -10,6 +10,7 @@ import type { Watchdog } from "./watchdog.js";
 import type { Store } from "./store.js";
 
 /** Everything a route needs. */
+//Hey this is a context
 export interface Ctx {
   store: Store;
   blobs: BlobStore;

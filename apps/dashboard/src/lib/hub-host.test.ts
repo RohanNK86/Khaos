@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hubOnly, hubRoute, isHubHost, ownerDashboardUrl } from "./hub-host";
+import { hubOnly, hubRoute, isHubHost, ownerDashboardUrl, publicOrigin } from "./hub-host";
 
 const HUB = "hub.example.org";
 
@@ -36,6 +36,15 @@ describe("hub host routing", () => {
     expect(hubOnly("standalone", "/hub/sites")).toBe(true);
     expect(hubOnly("standalone", "/sites")).toBe(false);
     expect(hubOnly(undefined, "/hub")).toBe(false);
+  });
+
+  it("public origin: the host the browser used, not Next's internal localhost:3000", () => {
+    const internal = "https://localhost:3000/hub/auth?ticket=x";
+    expect(publicOrigin(new Headers({ host: HUB, "x-forwarded-proto": "https" }), internal)).toBe(`https://${HUB}`);
+    expect(publicOrigin(new Headers({ host: "localhost:3000", "x-forwarded-host": `${HUB}, proxy`, "x-forwarded-proto": "https" }), internal)).toBe(`https://${HUB}`);
+    // local laptop without a proxy: unchanged
+    expect(publicOrigin(new Headers({ host: "localhost:3000" }), "http://localhost:3000/hub/auth")).toBe("http://localhost:3000");
+    expect(publicOrigin(new Headers(), "http://localhost:3000/hub/auth")).toBe("http://localhost:3000");
   });
 
   it("owner dashboard URL defaults to localhost", () => {

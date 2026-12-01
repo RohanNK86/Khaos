@@ -59,6 +59,18 @@ export function hubOnly(view: HubView | undefined, pathname: string): boolean {
   return view === "host" || (view === "standalone" && isHubPath(pathname));
 }
 
+/**
+ * The origin the browser used. Behind a proxy (Caddy on the deployed box) Next's `request.url` says
+ * `localhost:3000`, so absolute redirects are built from the forwarded host and scheme instead.
+ */
+export function publicOrigin(headers: Headers, requestUrl: string): string {
+  const first = (name: string) => headers.get(name)?.split(",")[0]?.trim() || undefined;
+  const fallback = new URL(requestUrl);
+  const host = first("x-forwarded-host") ?? first("host") ?? fallback.host;
+  const proto = first("x-forwarded-proto") ?? fallback.protocol.replace(/:$/, "");
+  return `${proto}://${host}`;
+}
+
 /** The owner dashboard as browsers see it (`DASHBOARD_URL`, default localhost). */
 export function ownerDashboardUrl(env: { DASHBOARD_URL?: string } = { DASHBOARD_URL: process.env.DASHBOARD_URL }): string {
   return (env.DASHBOARD_URL || "http://localhost:3000").replace(/\/+$/, "");

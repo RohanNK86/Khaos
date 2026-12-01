@@ -1,6 +1,6 @@
 /** Next 16 Proxy (formerly Middleware): serves the Hub as its own site on HUB_HOST. Rules: lib/hub-host.ts. */
 import { NextResponse, type NextRequest } from "next/server";
-import { HUB_ONLY_COOKIE, HUB_VIEW_HEADER, hubRoute, ownerDashboardUrl } from "./lib/hub-host";
+import { HUB_ONLY_COOKIE, HUB_VIEW_HEADER, hubRoute, ownerDashboardUrl, publicOrigin } from "./lib/hub-host";
 
 export function proxy(request: NextRequest): NextResponse {
   const url = request.nextUrl;
@@ -13,7 +13,7 @@ export function proxy(request: NextRequest): NextResponse {
     cookie: request.cookies.get(HUB_ONLY_COOKIE)?.value,
     ownerBase: process.env.DASHBOARD_URL ? ownerDashboardUrl() : undefined,
   });
-  if (route.redirect) return NextResponse.redirect(new URL(route.redirect, request.url));
+  if (route.redirect) return NextResponse.redirect(new URL(route.redirect, publicOrigin(request.headers, request.url)));
 
   const headers = new Headers(request.headers);
   headers.delete(HUB_VIEW_HEADER);

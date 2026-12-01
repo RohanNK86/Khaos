@@ -78,19 +78,24 @@ One-time setup (AWS account owner, about 15 minutes):
      "Principal": {"Federated": "arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com"},
      "Action": "sts:AssumeRoleWithWebIdentity",
      "Condition": {"StringEquals": {"token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-                                    "token.actions.githubusercontent.com:sub": "repo:RohanNK86/Khaos:ref:refs/heads/main"}}}]}
+                                    "token.actions.githubusercontent.com:sub": [
+                                      "repo:RohanNK86@188034132/Khaos@1469088205:ref:refs/heads/main",
+                                      "repo:RohanNK86/Khaos:ref:refs/heads/main"]}}}]}
    ```
-   and add this **inline permission policy** (replace `<ACCOUNT_ID>` and `<INSTANCE_ID>`):
+   This repo sends GitHub's *immutable* subject (owner and repo ids after `@`); the second line is the classic form.
+   Check yours with `gh api repos/RohanNK86/Khaos/actions/oidc/customization/sub` (`sub_claim_prefix`). A wrong `sub`
+   fails the deploy with "Not authorized to perform sts:AssumeRoleWithWebIdentity".
+   Then add this **inline permission policy** (replace `<REGION>`, `<ACCOUNT_ID>` and `<INSTANCE_ID>`):
    ```json
    {"Version": "2012-10-17", "Statement": [
      {"Effect": "Allow", "Action": "ssm:SendCommand", "Resource": [
-       "arn:aws:ec2:ap-south-1:<ACCOUNT_ID>:instance/<INSTANCE_ID>",
-       "arn:aws:ssm:ap-south-1::document/AWS-RunShellScript"]},
+       "arn:aws:ec2:<REGION>:<ACCOUNT_ID>:instance/<INSTANCE_ID>",
+       "arn:aws:ssm:<REGION>::document/AWS-RunShellScript"]},
      {"Effect": "Allow", "Action": ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"], "Resource": "*"}]}
    ```
 4. **GitHub:** repo → Settings → Secrets and variables → Actions:
    secret `AWS_DEPLOY_ROLE_ARN` = the role's ARN; variables `EC2_INSTANCE_ID` = `i-…`, `APP_DOMAIN` = the server's
-   `DOMAIN`, `DEPLOY_ENABLED` = `true`.
+   `DOMAIN`, `DEPLOY_ENABLED` = `true`, and `AWS_REGION` when the box is not in `ap-south-1` (ours: `ap-southeast-2`).
 5. **Test:** Actions → deploy → **Run workflow**. Green = the box pulled `main`, rebuilt and every URL answered 200.
 
 Changing the domain later (e.g. sslip.io → your own): update `DOMAIN` in the server `.env`, run `./infra/deploy.sh up`,

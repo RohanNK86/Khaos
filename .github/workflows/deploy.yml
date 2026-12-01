@@ -1,0 +1,73 @@
+name: deploy
+# Continuous deployment to the AWS box (infra/README.md, "CI/CD"): after `ci` passes on main, the server pulls main and
+# rebuilds (./infra/deploy.sh up). GitHub signs in to AWS with OIDC (no stored AWS keys) and runs the update through
+# SSM Run Command (no SSH port open to the internet). Skipped until the repository variable DEPLOY_ENABLED is "true".
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write # OIDC token for AWS
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false # never interrupt a running rebuild
+
+jobs:
+  deploy:
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+      INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+      APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+      REPO_DIR: ${{ vars.SERVER_REPO_DIR || '/home/ubuntu/Khaos' }}
+    steps:
+      - name: Check settings
+        run: |
+          for v in INSTANCE_ID APP_DOMAIN; do [ -n "${!v}" ] || { echo "::error::repository variable for $v is not set (Settings → Secrets and variables → Actions → Variables)"; exit 1; }; done
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Update the server (git pull + rebuild)
+        id: ssm
+        run: |
+          # The repo belongs to `ubuntu`; SSM runs as root, so git runs as ubuntu and deploy.sh as root.
+          CMD="set -e; cd '$REPO_DIR'; sudo -u ubuntu git pull --ff-only; sudo -u ubuntu git log --oneline -1; ./infra/deploy.sh up; docker image prune -f >/dev/null"
+          ID=$(aws ssm send-command --instance-ids "$INSTANCE_ID" --document-name AWS-RunShellScript \
+            --comment "MCPify deploy ${GITHUB_SHA::7}" --timeout-seconds 1800 \
+            --parameters "$(jq -n --arg c "$CMD" '{commands: [$c], executionTimeout: ["1800"]}')" \
+            --query Command.CommandId --output text)
+          echo "command id: $ID"
+          for i in $(seq 1 180); do
+            sleep 10
+            STATUS=$(aws ssm get-command-invocation --command-id "$ID" --instance-id "$INSTANCE_ID" --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in Pending|InProgress|Delayed) continue ;; *) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$ID" --instance-id "$INSTANCE_ID" --query StandardOutputContent --output text | tail -40
+          aws ssm get-command-invocation --command-id "$ID" --instance-id "$INSTANCE_ID" --query StandardErrorContent --output text | tail -20
+          echo "status: $STATUS"
+          [ "$STATUS" = "Success" ]
+
+      - name: Health check
+        run: |
+          for u in "https://api.$APP_DOMAIN/health" "https://app.$APP_DOMAIN/" "https://mcp.$APP_DOMAIN/" "https://hub.$APP_DOMAIN/" \
+                   "https://scholarship.$APP_DOMAIN/" "https://fees.$APP_DOMAIN/" "https://buspass.$APP_DOMAIN/" "https://shop.$APP_DOMAIN/"; do
+            for i in $(seq 1 18); do
+              code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$u" || true)
+              [ "$code" = "200" ] && break
+              sleep 10
+            done
+            echo "$u → $code"
+            [ "$code" = "200" ] || { echo "::error::$u did not come back (last status $code)"; exit 1; }
+          done

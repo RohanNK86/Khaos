@@ -46,6 +46,56 @@ What the deploy does differently from a laptop (all in `infra/docker-compose.pro
 `HUB_MAINTAINERS` first if the two read-only tools should show as verified;
 `update` pulls the latest `main` and rebuilds.
 
+## Where every value goes
+Three places, never mixed up. Secrets are typed into these places directly, never into chats or commits.
+
+| Place | File / screen | Values |
+|---|---|---|
+| **Laptop** | repo `.env` (template `.env.example`, section 1) | `LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `ELEVENLABS_AGENT_ID`, `PUBLIC_MCP_URL` (set by `pnpm voice:up`) |
+| **Server** | `~/Khaos/.env` on the EC2 box (template `.env.aws.example`) | `DOMAIN`, `POSTGRES_PASSWORD` + `LAB_TOKEN` (`openssl rand -hex 16` / `-hex 12`), `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `ELEVENLABS_AGENT_ID`, `HUB_MAINTAINERS`, later `GITHUB_CLIENT_ID` + `GITHUB_CLIENT_SECRET` |
+| **GitHub** | repo → Settings → Secrets and variables → Actions | secret `AWS_DEPLOY_ROLE_ARN`; variables `DEPLOY_ENABLED`, `EC2_INSTANCE_ID`, `APP_DOMAIN`, optional `AWS_REGION` (default `ap-south-1`), `SERVER_REPO_DIR` (default `/home/ubuntu/Khaos`) |
+
+GitHub never holds the app's own keys: the server keeps them in its `.env`, and CI/CD only tells the server to update.
+
+## CI/CD (GitHub Actions)
+- **CI** (`.github/workflows/ci.yml`, every push and pull request): typecheck, all tests (with Postgres), wHACKiest tests.
+- **README** (`readme.yml`): refreshes the generated README sections.
+- **CD** (`deploy.yml`): after **ci passes on `main`** (or "Run workflow" by hand), the server runs `git pull` +
+  `./infra/deploy.sh up`, then every public URL is health-checked. It signs in to AWS with **OIDC** (short-lived, no AWS
+  keys in GitHub) and reaches the box through **SSM Run Command** (no SSH port open to the internet). It is skipped
+  until `DEPLOY_ENABLED=true`, so it is safe before the box exists.
+
+One-time setup (AWS account owner, about 15 minutes):
+1. **Instance role for SSM:** IAM → Roles → Create role → AWS service **EC2** → policy **AmazonSSMManagedInstanceCore** →
+   name `mcpify-ec2-ssm`. EC2 → the instance → Actions → Security → **Modify IAM role** → `mcpify-ec2-ssm`.
+   (Ubuntu 24.04 has the SSM agent; after a minute the instance shows under Systems Manager → Fleet Manager.)
+2. **GitHub as an identity provider:** IAM → Identity providers → Add → OpenID Connect →
+   URL `https://token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
+3. **Deploy role:** IAM → Roles → Create role → Web identity → that provider, audience `sts.amazonaws.com` →
+   name `mcpify-github-deploy`. Set its **trust policy** to (replace `<ACCOUNT_ID>`):
+   ```json
+   {"Version": "2012-10-17", "Statement": [{"Effect": "Allow",
+     "Principal": {"Federated": "arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com"},
+     "Action": "sts:AssumeRoleWithWebIdentity",
+     "Condition": {"StringEquals": {"token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                                    "token.actions.githubusercontent.com:sub": "repo:RohanNK86/Khaos:ref:refs/heads/main"}}}]}
+   ```
+   and add this **inline permission policy** (replace `<ACCOUNT_ID>` and `<INSTANCE_ID>`):
+   ```json
+   {"Version": "2012-10-17", "Statement": [
+     {"Effect": "Allow", "Action": "ssm:SendCommand", "Resource": [
+       "arn:aws:ec2:ap-south-1:<ACCOUNT_ID>:instance/<INSTANCE_ID>",
+       "arn:aws:ssm:ap-south-1::document/AWS-RunShellScript"]},
+     {"Effect": "Allow", "Action": ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"], "Resource": "*"}]}
+   ```
+4. **GitHub:** repo → Settings → Secrets and variables → Actions:
+   secret `AWS_DEPLOY_ROLE_ARN` = the role's ARN; variables `EC2_INSTANCE_ID` = `i-…`, `APP_DOMAIN` = the server's
+   `DOMAIN`, `DEPLOY_ENABLED` = `true`.
+5. **Test:** Actions → deploy → **Run workflow**. Green = the box pulled `main`, rebuilt and every URL answered 200.
+
+Changing the domain later (e.g. sslip.io → your own): update `DOMAIN` in the server `.env`, run `./infra/deploy.sh up`,
+and set the `APP_DOMAIN` variable to the same value.
+
 ## Cost
 t3.large in Mumbai ≈ $0.09/hour (≈ $2.15/day), disk ≈ $2.5/month, public IP ≈ $3.6/month. **Stop** the instance
 between sessions (EC2 → Instance state → Stop), **terminate** it after the hackathon.

@@ -8,8 +8,9 @@ import { Catalog } from "./catalog.js";
 import { LIVE_PAGE } from "./live-page.js";
 import { buildMcpServer } from "./mcp.js";
 import { p } from "./paths.js";
+import { SavingsLedger, estimateSavings, stepsDone } from "./savings.js";
 
-export { ApiClient, buildMcpServer, Catalog };
+export { ApiClient, buildMcpServer, Catalog, SavingsLedger };
 
 export interface McpHttpOptions {
   /** Base URL of apps/api (default env API_URL or http://localhost:4000). */
@@ -22,6 +23,9 @@ export interface McpHttpOptions {
 export function createMcpHttpApp(opts: McpHttpOptions = {}) {
   const api = new ApiClient(opts.apiUrl);
   const catalog = new Catalog(api, opts.cacheMs);
+  /** Estimated savings of the runs agents start through MCP (live counter on the live page). */
+  const savings = new SavingsLedger();
+  api.onRun = (run, started) => savings.call(run, started);
   // Local: DNS-rebinding protection for localhost. Deployed: MCP_HOST=0.0.0.0 + MCP_ALLOWED_HOSTS=mcp.example.xyz
   const allowedHosts = process.env.MCP_ALLOWED_HOSTS?.split(",").map((h) => h.trim()).filter(Boolean);
   const app = createMcpExpressApp({ host: process.env.MCP_HOST || "localhost", ...(allowedHosts?.length ? { allowedHosts } : {}) });
@@ -83,6 +87,7 @@ export function createMcpHttpApp(opts: McpHttpOptions = {}) {
       fail(res, e);
     }
   });
+  app.get("/api/savings", (_req, res) => { res.json(savings.totals()); });
   app.get("/api/receipts/:id", async (req, res) => {
     try {
       res.json(await api.getReceipt(req.params.id));
@@ -95,10 +100,15 @@ export function createMcpHttpApp(opts: McpHttpOptions = {}) {
   async function liveView(r: Run) {
     const tool = await catalog.toolOf(r.toolId, r.toolVersion).catch(() => undefined);
     const blockedRequests = r.dryRun ? await api.blocked(r.id).catch(() => []) : [];
-    return { ...r, blockedRequests, toolName: tool?.name, toolTitle: tool?.title, steps: tool?.steps.map((s) => ({ id: s.id, intent: s.intent, risk: s.risk })) ?? [] };
+    savings.refresh(r);
+    const mcpCalls = savings.callsOf(r.id);
+    return {
+      ...r, blockedRequests, toolName: tool?.name, toolTitle: tool?.title, steps: tool?.steps.map((s) => ({ id: s.id, intent: s.intent, risk: s.risk })) ?? [],
+      viaMcp: mcpCalls !== undefined, savings: estimateSavings(stepsDone(r), mcpCalls ?? 1),
+    };
   }
 
-  return { app, api, catalog };
+  return { app, api, catalog, savings };
 }
 
 /** True when this file is the entry point (pathToFileURL: also correct on Windows). */

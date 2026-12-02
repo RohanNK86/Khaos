@@ -21,6 +21,14 @@ export class ApiError extends Error {
 export class ApiClient {
   constructor(readonly baseUrl = process.env.API_URL ?? "http://localhost:4000") {}
 
+  /** Called with every run an MCP tool call returns (`started` on a new run): feeds the live savings counter. */
+  onRun?: (run: Run, started: boolean) => void;
+  private track = async <R extends Run>(p: Promise<R>, started = false): Promise<R> => {
+    const run = await p;
+    this.onRun?.(run, started);
+    return run;
+  };
+
   sites = () => this.req("GET", "/sites", z.array(SiteSchema));
   /** Approved official tools (community Hub tools are only served on personal endpoints). */
   approvedTools = () => this.req("GET", "/tools?status=approved&scope=official", z.array(ToolSchema));
@@ -30,11 +38,11 @@ export class ApiClient {
   createTool = (draft: Record<string, unknown>) => this.req("POST", "/tools", ToolSchema, draft);
   approveTool = (id: string) => this.req("POST", `/tools/${enc(id)}/approve`, ToolSchema);
 
-  startRun = (body: { toolId: string; inputs: Record<string, unknown>; mode: "owner"; dryRun: boolean }) => this.req("POST", "/runs", RunSchema, body);
+  startRun = (body: { toolId: string; inputs: Record<string, unknown>; mode: "owner"; dryRun: boolean }) => this.track(this.req("POST", "/runs", RunSchema, body), true);
   /** A refused approve=true on a sealed step returns the unchanged run plus `sealUrl` (§21). */
-  continueRun = (id: string, answer: { approve?: boolean; value?: string }) => this.req("POST", `/runs/${enc(id)}/continue`, RunSchema.extend({ sealUrl: z.string().optional() }), answer);
-  cancelRun = (id: string) => this.req("POST", `/runs/${enc(id)}/cancel`, RunSchema, {});
-  getRun = (id: string) => this.req("GET", `/runs/${enc(id)}`, RunSchema);
+  continueRun = (id: string, answer: { approve?: boolean; value?: string }) => this.track(this.req("POST", `/runs/${enc(id)}/continue`, RunSchema.extend({ sealUrl: z.string().optional() }), answer));
+  cancelRun = (id: string) => this.track(this.req("POST", `/runs/${enc(id)}/cancel`, RunSchema, {}));
+  getRun = (id: string) => this.track(this.req("GET", `/runs/${enc(id)}`, RunSchema));
   listRuns = (limit = 20) => this.req("GET", `/runs?limit=${limit}`, z.array(RunSchema));
   blocked = (id: string): Promise<BlockedRequest[]> =>
     this.req("GET", `/runs/${enc(id)}/blocked`, z.array(z.object({ method: z.string(), url: z.string(), at: z.string() })));

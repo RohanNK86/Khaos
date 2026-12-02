@@ -32,13 +32,38 @@ main{display:grid;grid-template-columns:300px 1fr;gap:20px;padding:20px 28px}
 .kpis{display:flex;flex-wrap:wrap;gap:0;margin:10px 0 14px;border:1px solid var(--line)}.kpi{flex:1;min-width:120px;border-right:1px solid var(--line);padding:6px 12px;background:#fff;font-family:"Chakra Petch",sans-serif;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.kpi:last-child{border-right:0}.kpi b{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:24px;letter-spacing:0;display:block;color:var(--ink);font-variant-numeric:tabular-nums}
 .out{background:var(--ok);border:1px solid var(--line);padding:12px;margin-top:12px;font-size:18px}
 code{font-family:ui-monospace,Menlo,monospace;background:#efefe9;padding:0 4px}
+.saved{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:0 28px;border:1px solid var(--ink);border-top:0;background:#fff}
+.saved>div{padding:8px 16px;border-right:1px solid var(--line);font-family:"Chakra Petch",sans-serif;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.saved>div:last-child{border-right:0}.saved .lead{background:var(--ink);color:var(--cream);display:flex;flex-direction:column;justify-content:center}.saved .lead i{font-style:normal;color:var(--orange)}
+.saved b{display:block;font-size:26px;letter-spacing:0;color:var(--ink);font-variant-numeric:tabular-nums}.saved .usd b{color:var(--orange)}
+.saved .why{flex:1;min-width:220px;text-transform:none;letter-spacing:0;font-family:"IBM Plex Sans",sans-serif;font-size:12px;font-weight:400}
+.est{font-size:12px;color:var(--muted);margin:-6px 0 12px}.est b{color:var(--ink)}
 </style></head><body>
 <header><h1>MCP<span>ify</span></h1><span class="tag">live runs</span><span style="margin-left:auto" id="clock"></span></header>
+<div class="saved" title="Estimate, not a measurement"><div class="lead">Saved vs screenshot agents<i>estimate · MCP calls since <span id="since">-</span></i></div>
+<div><b id="sv-tok">0</b>tokens saved</div><div class="usd"><b id="sv-usd">$0.00</b>cost saved</div><div><b id="sv-calls">0</b>MCP calls</div><div><b id="sv-runs">0</b>forms</div>
+<div class="why" id="sv-why"></div></div>
 <main><section class="card runs"><h3 style="margin-top:0">Runs</h3><div id="runs">No runs yet. Ask your agent to use a tool.</div></section>
 <section class="card" id="detail"><h3 style="margin-top:0">Pick a run</h3></section></main>
 <script>
 const DASH=__DASHBOARD_URL__;
 let sel=null, tools={};
+const shown={tok:0,usd:0}, goal={tok:0,usd:0};
+const fmt=n=>Math.round(n).toLocaleString("en-IN"), money=n=>"$"+n.toFixed(n<10?3:2);
+async function savingsTick(){
+  const t=await fetch("/api/savings").then(r=>r.json()).catch(()=>null); if(!t)return;
+  goal.tok=t.tokensSaved; goal.usd=t.usdSaved;
+  document.getElementById("sv-calls").textContent=t.mcpCalls; document.getElementById("sv-runs").textContent=t.runs;
+  document.getElementById("since").textContent=new Date(t.since).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+  const a=t.assumptions;
+  document.getElementById("sv-why").textContent="Compared with a screenshot agent on "+a.model+" ($"+a.inputUsdPerM+"/$"+a.outputUsdPerM+" per M tokens) filling the same form: 1 screenshot (~"+fmt(a.screenshotTokens)+" tokens) + 1 action per step, last "+a.screenshotsKept+" screenshots kept, ~"+fmt(a.fixedPromptTokens)+" prompt tokens per turn. MCPify: ~"+(a.mcpInputTokensPerCall+a.mcpOutputTokensPerCall)+" tokens per MCP call, 0 model calls in the engine.";
+}
+function animate(){
+  for(const k of ["tok","usd"])shown[k]+=(goal[k]-shown[k])*0.12;
+  if(Math.abs(goal.tok-shown.tok)<1)shown.tok=goal.tok; if(Math.abs(goal.usd-shown.usd)<0.0005)shown.usd=goal.usd;
+  document.getElementById("sv-tok").textContent=fmt(shown.tok); document.getElementById("sv-usd").textContent=money(shown.usd);
+  requestAnimationFrame(animate);
+}
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const loc=l=>!l?"":l.kind==="role"?"role "+l.role+' "'+l.name+'"':l.kind==="near"?'near "'+l.anchorText+'"':l.kind+' "'+l.value+'"';
 async function tick(){
@@ -50,7 +75,9 @@ async function tick(){
   const passed=r.trace.filter(t=>t.status==="passed").length, checks=r.trace.reduce((n,t)=>n+t.preResults.length+t.postResults.length,0);
   const dur=((r.endedAt?new Date(r.endedAt):new Date())-new Date(r.startedAt))/1000;
   let h='<h3 style="margin-top:0">'+esc(r.toolTitle)+' <span class="st '+r.status+'">'+r.status.replace(/_/g," ")+'</span></h3>';
-  h+='<div class="kpis"><div class="kpi"><b>'+passed+'/'+r.steps.length+'</b>steps verified</div><div class="kpi"><b>'+checks+'</b>deterministic checks</div><div class="kpi"><b>0</b>model calls in the engine</div><div class="kpi"><b>'+dur.toFixed(1)+'s</b>elapsed</div></div>';
+  h+='<div class="kpis"><div class="kpi"><b>'+passed+'/'+r.steps.length+'</b>steps verified</div><div class="kpi"><b>'+checks+'</b>deterministic checks</div><div class="kpi"><b>0</b>model calls in the engine</div><div class="kpi"><b>'+dur.toFixed(1)+'s</b>elapsed</div><div class="kpi"><b>≈'+fmt(r.savings.tokensSaved)+'</b>tokens saved</div><div class="kpi"><b style="color:var(--orange)">≈'+money(r.savings.usdSaved)+'</b>cost saved</div></div>';
+  const sv=r.savings;
+  h+='<div class="est">Estimate'+(r.viaMcp?'':' (not started through MCP, so not in the counter)')+': a screenshot agent would use <b>≈'+fmt(sv.screenshotAgent.input+sv.screenshotAgent.output)+' tokens ('+money(sv.screenshotAgent.usd)+')</b> for these '+sv.steps+' steps; MCPify used <b>≈'+fmt(sv.mcpify.input+sv.mcpify.output)+' tokens ('+money(sv.mcpify.usd)+')</b> over '+sv.mcpCalls+' MCP call'+(sv.mcpCalls>1?'s':'')+'.</div>';
   if(r.need){h+='<div class="need"><b>'+(r.need.kind==="confirmation"?"Waiting for the user to confirm":"Waiting for the user: "+esc(r.need.prompt))+'</b>';
     if(r.need.preview)h+='<table>'+r.need.preview.map(p=>'<tr><td>'+esc(p.label)+'</td><td><b>'+esc(p.value)+'</b></td></tr>').join("")+'</table>';
     if(r.need.kind==="confirmation"&&r.need.seal==="human")h+='<a class="sealbtn" target="_blank" rel="noreferrer" href="'+esc(DASH+"/seal/"+encodeURIComponent(r.id))+'">Approve on the seal page &rarr;</a>'+(r.need.digest?' <small>seal code <b>'+esc((r.need.digest.slice(0,4)+" "+r.need.digest.slice(4,8)).toUpperCase())+'</b></small>':'');
@@ -63,5 +90,5 @@ async function tick(){
   if(r.status==="succeeded")h+='<div class="out">'+Object.entries(r.outputs).map(([k,v])=>esc(k)+': <b>'+esc(v)+'</b>').join("<br>")+(r.receiptId?'<br><small>Signed receipt <code>'+esc(r.receiptId)+'</code> (Ed25519)</small>':'')+'</div>';
   document.getElementById("detail").innerHTML=h;
 }
-setInterval(tick,700);tick();setInterval(()=>clock.textContent=new Date().toLocaleTimeString(),1000);
+setInterval(tick,700);tick();setInterval(savingsTick,1500);savingsTick();requestAnimationFrame(animate);setInterval(()=>clock.textContent=new Date().toLocaleTimeString(),1000);
 </script></body></html>`;

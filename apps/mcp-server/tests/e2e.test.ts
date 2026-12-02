@@ -115,6 +115,17 @@ test("apply via MCP: confirm → OTP → CAPTCHA → confirm → succeeded with 
   expect(status).toMatchObject({ status: "succeeded", outputs: { application_status: "Under verification" } });
 }, 90_000);
 
+test("live savings counter: the MCP-driven apply counts, with every MCP call", async () => {
+  const live = `http://localhost:${port(mcpHttp)}`;
+  const t = (await (await fetch(`${live}/api/savings`)).json()) as { runs: number; mcpCalls: number; tokensSaved: number; usdSaved: number };
+  expect(t.runs).toBeGreaterThanOrEqual(1);
+  expect(t.mcpCalls).toBeGreaterThanOrEqual(5);
+  expect(t.tokensSaved).toBeGreaterThan(50_000);
+  expect(t.usdSaved).toBeGreaterThan(0.1);
+  const runs = (await (await fetch(`${live}/api/runs`)).json()) as { toolName: string; status: string; viaMcp: boolean; savings: { steps: number } }[];
+  expect(runs.find((r) => r.toolName === "apply_scholarship" && r.status === "succeeded")).toMatchObject({ viaMcp: true, savings: { steps: 20 } });
+});
+
 test("declining the confirmation stops the run and sends nothing", async () => {
   let r = await call("scholarship__apply_scholarship", inputs);
   r = await call("mcpify_continue", { run_id: r.run_id, approve: false });

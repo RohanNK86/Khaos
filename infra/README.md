@@ -99,7 +99,8 @@ One-time setup (AWS account owner, about 15 minutes):
 5. **Test:** Actions → deploy → **Run workflow**. Green = the box pulled `main`, rebuilt and every URL answered 200.
 
 Changing the domain later (e.g. sslip.io → your own): update `DOMAIN` in the server `.env`, run `./infra/deploy.sh up`,
-and set the `APP_DOMAIN` variable to the same value.
+then `./infra/deploy.sh reset` and `./infra/deploy.sh repoint` (saved tools, incl. Hub community tools, move to the new
+portal addresses), and set the `APP_DOMAIN` variable to the same value.
 
 ## Cost
 t3.large in Mumbai ≈ $0.09/hour (≈ $2.15/day), disk ≈ $2.5/month, public IP ≈ $3.6/month. **Stop** the instance

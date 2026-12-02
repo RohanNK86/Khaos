@@ -6,6 +6,7 @@
 #   ./infra/deploy.sh update   git pull + rebuild + restart
 #   ./infra/deploy.sh reset    demo tools back to v1 (before every rehearsal)
 #   ./infra/deploy.sh hub-demo demo users, community tools and Q&A in the Hub (once; fictional data)
+#   ./infra/deploy.sh repoint  after a DOMAIN change: saved tools and Hub links point at the new portal addresses
 #   ./infra/deploy.sh down     stop everything (data is kept)
 # If the deployment fails, nothing changes on the laptops: run `pnpm demo` there as usual (localhost).
 set -euo pipefail
@@ -40,6 +41,7 @@ case "${1:-}" in
   logs) "${COMPOSE[@]}" logs -f --tail=100 ;;
   reset) "${COMPOSE[@]}" exec api pnpm --filter @mcpify/api demo:reset ;;
   hub-demo) "${COMPOSE[@]}" exec api pnpm --filter @mcpify/api hub:demo ;;
+  repoint) "${COMPOSE[@]}" exec api pnpm --filter @mcpify/api repoint ;;
   down) "${COMPOSE[@]}" down ;;
   *) sed -n '2,11p' "$0"; exit 1 ;;
 esac

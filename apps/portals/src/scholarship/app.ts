@@ -1,3 +1,4 @@
+import { metricsMiddleware } from "../shared/metrics.js";
 import express, { type Request, type Response } from "express";
 import multer from "multer";
 import { attrs, esc, page } from "../shared/html.js";
@@ -38,6 +39,7 @@ export function createScholarshipPortal(opts: { apiUrl?: string } = {}) {
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 
   app.disable("x-powered-by");
+  app.use(metricsMiddleware("scholarship"));
   app.use(labRouter({
     mutations,
     knownMutations: MUTATIONS,

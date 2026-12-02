@@ -1,3 +1,4 @@
+import { metricsMiddleware } from "../shared/metrics.js";
 import express, { type Request, type Response } from "express";
 import { attrs, esc, page } from "../shared/html.js";
 import { labRouter } from "../shared/lab.js";
@@ -31,6 +32,7 @@ export function createShopPortal(opts: { apiUrl?: string } = {}) {
   let lastOtpSid = "";
 
   app.disable("x-powered-by");
+  app.use(metricsMiddleware("shop"));
   app.use(labRouter({
     mutations: new Set<string>(),
     knownMutations: {},

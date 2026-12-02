@@ -16,6 +16,7 @@ const LINKS = [
   ["/weather", "Weather"],
   ["/arena", "Arena"],
   ["/seal/setup", "Seal"],
+  ["/observability", "Observability"],
 ] as const;
 
 /** 24×24 line icons, 1.6 stroke, drawn for this nav. */
@@ -32,6 +33,7 @@ const ICONS: Record<(typeof LINKS)[number][0], ReactNode> = {
   "/weather": <path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.6 1.6A3.2 3.2 0 0 0 7 18Z" />,
   "/arena": <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4" />,
   "/seal/setup": <path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2" />,
+  "/observability": <path d="M3 20h18M6 16v-4M10 16V8M14 16v-6M18 16V5" />,
 };
 
 export function Nav() {

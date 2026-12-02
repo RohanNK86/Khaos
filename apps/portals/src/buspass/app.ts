@@ -1,3 +1,4 @@
+import { metricsMiddleware } from "../shared/metrics.js";
 import express, { type Request, type Response } from "express";
 import multer from "multer";
 import { attrs, esc, page } from "../shared/html.js";
@@ -43,6 +44,7 @@ export function createBusPassPortal(opts: { apiUrl?: string; voiceAgentId?: stri
   let lastOtpSid = "";
 
   app.disable("x-powered-by");
+  app.use(metricsMiddleware("buspass"));
   app.use(labRouter({
     mutations: new Set<string>(),
     knownMutations: {},

@@ -24,11 +24,36 @@ type Errors = Record<string, string>;
 export const VOICE_WIDGET_SCRIPT = "https://unpkg.com/@elevenlabs/convai-widget-embed";
 const AGENT_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
+/** Origin of the Human Seal pages (the owner dashboard): the only links the voice agent may open or show. */
+export function sealOrigin(env: NodeJS.ProcessEnv = process.env): string {
+  return new URL(env.DASHBOARD_URL || "http://localhost:3000").origin;
+}
+
+/**
+ * Client tool `open_approval_page` for the agent (elevenlabs.io/docs/agents-platform/customization/tools/client-tools):
+ * opens a seal link from a tool result in a new tab. Browsers block pop-ups that no click started, so a blocked
+ * window.open shows a button instead. Anything that is not `<seal origin>/seal/...` is refused.
+ */
+function approvalTool(origin: string): string {
+  const o = JSON.stringify(origin).replace(/</g, "\\u003c");
+  return `<script>(function(){var O=${o};
+function banner(href){var b=document.getElementById("mcpify-seal");if(!b){b=document.createElement("a");b.id="mcpify-seal";b.target="_blank";b.rel="noopener";
+b.style.cssText="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#fd9b36;color:#1a1a1a;font:700 16px system-ui,sans-serif;padding:12px 20px;border:2px solid #1a1a1a;box-shadow:4px 4px 0 #1a1a1a;text-decoration:none";
+b.textContent="Open approval page (Human Seal)";b.onclick=function(){setTimeout(function(){b.remove()},500)};document.body.appendChild(b)}b.href=href}
+function open(p){var u;try{u=new URL(String(p&&p.url||""))}catch(e){return "refused: not a valid link"}
+if(u.origin!==O||u.pathname.indexOf("/seal/")!==0)return "refused: only MCPify approval links can be opened";
+var w=window.open(u.href,"_blank");if(w){w.opener=null;return "opened the approval page in a new tab"}
+banner(u.href);return "the browser blocked the pop-up; an Open approval page button is now shown at the top of the page"}
+var el=document.querySelector("elevenlabs-convai");if(el)el.addEventListener("elevenlabs-convai:call",function(e){e.detail.config.clientTools=Object.assign(e.detail.config.clientTools||{},{open_approval_page:open})});
+})();</script>`;
+}
+
 /** The Sahayak call button, floating bottom right, when an agent id is configured (a public value, never a key). */
-export function voiceWidget(agentId: string | undefined): string {
+export function voiceWidget(agentId: string | undefined, origin: string = sealOrigin()): string {
   const id = (agentId ?? "").trim();
   if (!AGENT_ID.test(id)) return "";
-  return `<elevenlabs-convai agent-id="${esc(id)}"></elevenlabs-convai>
+  return `<elevenlabs-convai agent-id="${esc(id)}" markdown-link-allowed-hosts="${esc(new URL(origin).host)}"></elevenlabs-convai>
+${approvalTool(origin)}
 <script src="${VOICE_WIDGET_SCRIPT}" async type="text/javascript"></script>`;
 }
 

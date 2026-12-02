@@ -43,7 +43,7 @@ test("Sahayak voice widget: floating at the end of <body> when an agent id is se
   try {
     for (const p of ["/", "/renew/1", "/status"]) {
       const html = await (await fetch(voiceBase + p)).text();
-      expect(html).toMatch(/<elevenlabs-convai agent-id="agent_abc123"><\/elevenlabs-convai>\s*<script src="[^"]+" async type="text\/javascript"><\/script>\s*<\/body>/);
+      expect(html).toMatch(/<elevenlabs-convai agent-id="agent_abc123" markdown-link-allowed-hosts="[^"]+"><\/elevenlabs-convai>\s*<script>[\s\S]*?<\/script>\s*<script src="[^"]+" async type="text\/javascript"><\/script>\s*<\/body>/);
       expect(html).toContain(VOICE_WIDGET_SCRIPT);
     }
   } finally {
@@ -51,6 +51,26 @@ test("Sahayak voice widget: floating at the end of <body> when an agent id is se
   }
   expect(voiceWidget(undefined)).toBe("");
   expect(voiceWidget('"><script>')).toBe("");
+});
+
+test("voice widget: seal links are clickable and the open_approval_page client tool only opens seal pages", async () => {
+  const html = voiceWidget("agent_abc123", "https://app.example.org");
+  expect(html).toContain('markdown-link-allowed-hosts="app.example.org"');
+  const script = /<script>([\s\S]*?)<\/script>/.exec(html)![1]!;
+  const opened: string[] = [];
+  let listener: ((e: { detail: { config: { clientTools?: Record<string, (p: { url?: string }) => string> } } }) => void) | undefined;
+  const widgetEl = { addEventListener: (_: string, fn: typeof listener) => { listener = fn; } };
+  const doc = { querySelector: () => widgetEl, getElementById: () => null, createElement: () => ({ style: {} }), body: { appendChild: () => {} } };
+  const win = { open: (u: string) => { opened.push(u); return {}; } };
+  new Function("document", "window", script)(doc, win);
+  const event = { detail: { config: {} as { clientTools?: Record<string, (p: { url?: string }) => string> } } };
+  listener!(event);
+  const open = event.detail.config.clientTools!.open_approval_page!;
+  expect(open({ url: "https://app.example.org/seal/run-1" })).toMatch(/opened/);
+  expect(open({ url: "https://evil.example.com/seal/run-1" })).toMatch(/refused/);
+  expect(open({ url: "https://app.example.org/runs" })).toMatch(/refused/);
+  expect(open({ url: "javascript:alert(1)" })).toMatch(/refused/);
+  expect(opened).toEqual(["https://app.example.org/seal/run-1"]);
 });
 
 test("renew pass: lookup → confirm → photo/route/dates → OTP → new pass number; status lookup", async () => {

@@ -152,7 +152,7 @@ export class RunManager {
 
   async cancel(runId: string): Promise<Run> {
     const live = this.runs.get(runId);
-    if (!live) return this.stored(runId);
+    if (!live) return this.stopOrphan(runId);
     if (isTerminal(live.run.status)) return this.view(live);
     live.abort.abort();
     if (live.pending) {
@@ -365,6 +365,16 @@ export class RunManager {
     if (!run) throw notFound(`run ${runId}`);
     if (!isTerminal(run.status)) throw new HttpError(409, `run ${runId} is no longer live (the server restarted); start a new run`);
     return run;
+  }
+
+  /** A run left waiting by a server restart can never resume: cancelling it marks it stopped in the store. */
+  private async stopOrphan(runId: string): Promise<Run> {
+    const run = await this.deps.store.getRun(runId);
+    if (!run) throw notFound(`run ${runId}`);
+    if (isTerminal(run.status)) return run;
+    const stopped: Run = { ...run, status: "stopped", need: undefined, endedAt: new Date().toISOString() };
+    await this.deps.store.saveRun(stopped);
+    return stopped;
   }
 
   private reapIdle() {

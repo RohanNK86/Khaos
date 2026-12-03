@@ -193,6 +193,10 @@ Claude Desktop / Cursor / any MCP client: add a remote server with URL `https://
 
 **Tools on the server:** 7 portal tools (`scholarship__apply_scholarship`, `scholarship__check_application_status`, `fees__check_dues`, `fees__pay_semester_fee`, `buspass__renew_bus_pass`, `shop__track_order`, `shop__return_item`) and 7 helpers (`mcpify_continue`, `mcpify_get_run`, `mcpify_cancel`, `mcpify_verify_receipt`, `mcpify_radar`, `mcpify_life_event`, `mcpify_cascade_status`). Every portal tool accepts `mcpify_dry_run: true`. Personal endpoint with installed Hub tools: `https://mcp.mcpifyscsr.xyz/u/<your-key>/mcp` (shown on Hub → My MCP).
 
+**Claude in VS Code** applying for the scholarship through the MCPify tools (run on a laptop, so the links say localhost). Claude fills all three pages, then stops and hands the OTP send to the person through the seal page:
+
+![Claude Code in VS Code calling scholarship__apply_scholarship and pausing for the Human Seal](docs/screenshots/claude-vscode-apply.png)
+
 | Live run view: every step checked, and the savings counter | The same run in the dashboard |
 |---|---|
 | ![](docs/screenshots/live-view.jpg) | ![](docs/screenshots/dashboard-run-telegram.jpg) |

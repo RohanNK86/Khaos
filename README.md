@@ -1,11 +1,35 @@
 # MCPify
 
-**An MCP builder for legacy websites. Build your site for humans; MCPify makes it agent-ready.**
+**Turn any legacy website into safe, verified MCP tools that AI agents, voice assistants and chat bots can use.**
+*Build your site for humans; MCPify makes it agent-ready.*
 
-> Team **khaos** · wHACKiest 2026 · Track 2: *Beyond the Browser*
-> Status: 🚧 10-day buildathon in progress. Everything below describes the design we are building; performance numbers will be added only after we measure them.
+> Team **khaos** · wHACKiest 2026 · Track 2: *Beyond the Browser* · finalist
+> Live on AWS: **[app.mcpifyscsr.xyz](https://app.mcpifyscsr.xyz)** · Telegram bot: **[t.me/mcpify_sahayak_bot](https://t.me/mcpify_sahayak_bot)**
+
+<p align="center">
+  <img src="docs/screenshots/telegram-1-start-and-details.jpg" width="19%" alt="Telegram: start and details" />
+  <img src="docs/screenshots/telegram-2-confirm-and-first-seal.jpg" width="19%" alt="Telegram: confirm and first seal" />
+  <img src="docs/screenshots/telegram-3-otp-captcha-final-seal.jpg" width="19%" alt="Telegram: OTP, CAPTCHA, final seal" />
+  <img src="docs/screenshots/telegram-4-seal-submitted.jpg" width="19%" alt="Seal page: submitted" />
+  <img src="docs/screenshots/telegram-5-signed-receipt.jpg" width="19%" alt="Signed receipt" />
+</p>
+<p align="center"><em>A real run on the deployed system: a scholarship application filled from Telegram. The person approves with the Human Seal, types the OTP and the CAPTCHA, and gets an Application ID and a signed receipt.</em></p>
 
 ---
+
+## Contents
+1. [What MCPify does](#what-mcpify-does)
+2. [Try it now: live URLs](#try-it-now-live-urls)
+3. [The four ways to use it](#the-four-ways-to-use-it) (Telegram · Voice · Claude / any MCP agent · Chrome extension)
+4. [Complete demo script with prompts](#complete-demo-script-with-prompts)
+5. [Screens](#screens)
+6. [How it works](#how-it-works)
+7. [Safety and privacy](#safety-and-privacy)
+8. [Numbers: benchmarks and tokens saved](#numbers-benchmarks-and-tokens-saved)
+9. [Tech stack](#tech-stack)
+10. [Run it on your laptop](#run-it-on-your-laptop)
+11. [Deploy your own (AWS)](#deploy-your-own-aws)
+12. [Project reference](#project-reference) and [Team](#team-khaos)
 
 <!-- whackiest:begin glance -->
 ## At a glance
@@ -21,139 +45,470 @@
 | **Problem statement** | `README.md#problem` |
 <!-- whackiest:end glance -->
 
-## The problem
+<a id="problem"></a>
+## What MCPify does
 
-Most of the web was built only for humans. Government portals, university systems, insurance and enterprise intranets usually have **no API and no MCP server**, so AI agents cannot use them reliably.
+Most of the web was built only for humans. Government portals, university systems and small online stores usually have **no API**, so AI agents can only use them by taking a screenshot of every page and guessing where to click. That is slow, expensive and unsafe on forms that submit applications or payments.
 
-Today an agent has two bad options:
+MCPify fixes that once per task:
 
-| Option | What goes wrong |
+1. **Record:** someone does the task once in a real browser (the recorder).
+2. **Compile:** MCPify turns the recording into a **verified tool**: typed inputs, steps with several ways to find each field, a check before and after every step, and a risk level per step (`read`, `fill`, `commit`, `auth`).
+3. **Publish:** the tool is served over **MCP** (for any agent), **WebMCP** (one `<script>` tag on the site) and a **Chrome extension** (for sites that have not joined yet).
+4. **Run:** an agent calls the tool. The engine fills the form as code, with **0 model calls**, verifies every step, and **pauses for the human** at OTP, CAPTCHA and every submit (**Human Seal**). Each finished run gets an **Ed25519-signed receipt**.
+5. **Self-repair:** when the website changes, only the broken step is repaired and verified, or the run stops safely and asks a human.
+
+Who it helps: **citizens** (fill government forms from Telegram or by voice, in their language), **website owners** (become agent-ready without rebuilding), **agent builders** (call real websites reliably).
+
+## Try it now: live URLs
+
+Everything below runs on one AWS EC2 box (Docker Compose + Caddy HTTPS). **All portals are fictional demo sites with test data**; nothing is a real government service.
+
+| What | URL | Notes |
+|---|---|---|
+| **Telegram bot** | https://t.me/mcpify_sahayak_bot | "MCPify Sahayak": open it and say hi |
+| **Owner dashboard** | https://app.mcpifyscsr.xyz | tools, runs, repairs, receipts, autopilot, weather, arena, observability |
+| **Human Seal** | https://app.mcpifyscsr.xyz/seal/setup | approve submissions with a passkey or a seal password |
+| **MCPify Hub** | https://hub.mcpifyscsr.xyz | community tools, Q&A, AI explainer videos, leaderboard |
+| **MCP endpoint** | `https://mcp.mcpifyscsr.xyz/mcp` | streamable HTTP, no auth; add it to any MCP client |
+| **Live run view** | https://mcp.mcpifyscsr.xyz | every step live + the "tokens & cost saved" counter |
+| **Voice page** | https://voice.mcpifyscsr.xyz | Sahayak voice agent (ElevenLabs) next to a portal |
+| **API** | https://api.mcpifyscsr.xyz/health | Fastify + Postgres |
+| Portal 1: State Scholarship (DEMO) | https://scholarship.mcpifyscsr.xyz | apply (3 pages, OTP, CAPTCHA, upload) + status |
+| Portal 2: University Fees (DEMO) | https://fees.mcpifyscsr.xyz | login, dues, pay (payment stays human) |
+| Portal 3: Student Bus Pass (DEMO) | https://buspass.mcpifyscsr.xyz | renew pass, status; **Sahayak voice button** bottom-right |
+| Portal 4: Demo Bazaar store | https://shop.mcpifyscsr.xyz | track an order, return an item |
+| Demo phone (OTPs) | https://scholarship.mcpifyscsr.xyz/phone | the simulated SMS inbox: read OTPs here |
+| Layout Lab | https://scholarship.mcpifyscsr.xyz/__lab | change the page layout live (M1–M12) to trigger self-repair (needs the lab token) |
+
+> The deployment was built for the hackathon and may be switched off later. Everything also runs on a laptop: see [Run it on your laptop](#run-it-on-your-laptop).
+
+### Demo data (all fictional)
+
+| Use | Values |
 |---|---|
-| **Computer-use agents** (screenshot → think → click) | One screenshot and one model call **per step**: slow, expensive, and prone to misclicks on long forms |
-| **Scrapers / unofficial wrappers** | Blocked by anti-bot defences, break the site's Terms of Service, and fail silently when the page changes |
-| **Official integration** | Slow. India's UMANG platform has integrated **2,132 services** (NeGD, March 2025) since its 2017 launch |
+| Scholarship applicant | Asha Demo · DOB 2005-04-12 · Female · mobile 9876543210 · asha.demo@example.com · B.Sc · 2nd Year · Demo Government College · income 180000 · OBC · declaration: yes |
+| Scholarship status | an Application ID from a finished run (e.g. `SSP-2026-000124`) + the applicant's date of birth |
+| Fees | student ID `DEMO2026001` · portal password `demo@123` (you type it; MCPify never stores it) · name on card: any |
+| Bus pass | pass number `BPS-2025-004217` · DOB 2004-08-19 · new period 2026-12-01 to 2027-05-31 · photo: the built-in sample |
+| Demo Bazaar | order `DB-ORD-100245` · mobile 9876543210 · item "Steel water bottle, 1 litre" · reason "Damaged item" |
+| OTPs | open the demo phone page; each OTP is shown there |
 
-The cost is highest for people who most need help:
+## The four ways to use it
 
-- India has **958 million** people online, **548 million** of them rural (IAMAI–Kantar, *Internet in India 2025*).
-- Yet only **24.2%** of rural men and **15.9%** of rural women aged 15–24 can send an email with an attachment (NSS 78th Round, 2020–21).
-- **5.67 lakh** Common Services Centres exist largely so that someone else fills online forms for citizens (PIB / MeitY, Oct 2025), across **22** scheduled languages on portals that are mostly English-first.
+All four are clients of **the same MCP server and the same verified tools**. Safety does not depend on which one you use: OTP, CAPTCHA and the final submit always come back to the person.
 
-AI agents could close this gap, but only if websites become something agents can use safely.
+### 1. Telegram bot (n8n + Claude Haiku + MCPify)
 
-## The solution
+Open **[t.me/mcpify_sahayak_bot](https://t.me/mcpify_sahayak_bot)** and press **Start**.
 
-MCPify turns a task on any legacy website into **verified MCP tools** that any AI agent can call, without screenshots and without guessing.
+**Prompts to try**
 
-| | |
+```text
+Hi! I want to apply for the State Post-Matric Scholarship.
+Name: Asha Demo
+Date of birth: 2005-04-12
+Gender: Female
+Mobile: 9876543210
+Email: asha.demo@example.com
+Course: B.Sc
+Year of study: 2nd Year
+Institution: Demo Government College
+Annual family income: 180000
+Category: OBC
+Declaration: I confirm the details are true.
+Please fill the application.
+```
+
+Then: **"Yes"** → open the **seal link**, approve with the seal password → reply **"Done"** → type the **OTP** from https://scholarship.mcpifyscsr.xyz/phone → type the **CAPTCHA** letters from the picture the bot sends → approve the **second seal** (final submit) → **"Done"**. The bot replies with the **Application ID** and the receipt.
+
+Shorter ones:
+- `Track my order DB-ORD-100245, mobile 9876543210`
+- `Check my fee dues, student ID DEMO2026001` (it asks for the portal password; give `demo@123`)
+- `Renew my bus pass BPS-2025-004217, born 19 Aug 2004, from 1 Dec 2026 to 31 May 2027, just check it (dry run)`
+- `Check the status of application SSP-2026-000124, date of birth 2005-04-12`
+
+| 1. Details | 2. Confirm + first seal | 3. OTP, CAPTCHA, final seal | 4. Sealed and submitted | 5. Signed receipt |
+|---|---|---|---|---|
+| ![](docs/screenshots/telegram-1-start-and-details.jpg) | ![](docs/screenshots/telegram-2-confirm-and-first-seal.jpg) | ![](docs/screenshots/telegram-3-otp-captcha-final-seal.jpg) | ![](docs/screenshots/telegram-4-seal-submitted.jpg) | ![](docs/screenshots/telegram-5-signed-receipt.jpg) |
+
+#### The n8n workflow behind the bot
+
+Telegram is just one more MCP client. The bot is a 4-step **n8n** workflow ("MCPify Sahayak (Telegram)", published):
+
+```mermaid
+flowchart LR
+  T[Telegram Trigger<br/>updates: message] --> F[Accept text messages<br/>If: message.text exists]
+  F --> A[AI Agent]
+  A --> D[Deliver reply<br/>Code: split text + IMAGE line<br/>→ Send Photo if CAPTCHA<br/>→ Send Message]
+  M1[(Claude Haiku<br/>claude-haiku-5-5)] -. chat model .-> A
+  M2[(Memory<br/>per chat.id, 30 msgs)] -. memory .-> A
+  M3[(MCPify<br/>MCP Client Tool<br/>https://mcp.mcpifyscsr.xyz/mcp)] -. tools .-> A
+```
+
+| Node | Settings |
 |---|---|
-| **1** recording | A person (site owner or volunteer) does the task once |
-| **8**-part step contracts | MCPify compiles the recording into **Semantic Step Contracts** |
-| **1** script tag | The site owner publishes the tools with no backend changes |
-| **0** model calls per routine step | Agents run the tool as verified code (design target) |
+| Telegram Trigger | credential = the BotFather token; Updates: `message` |
+| Accept text messages | If `{{ $json.message.text }}` exists (ignores stickers, voice notes) |
+| AI Agent | prompt = `{{ $json.message.text }}`; system message = the one in [docs/TELEGRAM.md §5](docs/TELEGRAM.md) |
+| Claude Haiku | Anthropic Chat Model, `claude-haiku-5-5`, temperature 0.2 |
+| Memory | Simple Memory, session key = chat id, window 30 |
+| MCPify | MCP Client Tool, endpoint `https://mcp.mcpifyscsr.xyz/mcp`, HTTP Streamable, no auth, all tools |
+| Deliver reply | Code node splits the reply; a line `IMAGE: <url>` becomes a Telegram photo (the CAPTCHA), the rest a text message |
 
-**Creating** a tool takes minutes, once. **Using** it takes seconds, every time.
+Build it yourself in about 15 minutes with [docs/TELEGRAM.md](docs/TELEGRAM.md) (bot from @BotFather, the 7-node version, system message, troubleshooting).
 
-### Two modes
+### 2. Voice: "MCPify Sahayak" (ElevenLabs agent + MCPify)
 
-- **Owner mode (official):** the website owner adds one `<script>` tag. The site exposes approved tools through **WebMCP** (`navigator.modelContext`) in the page, and through a remote **MCP server** for any agent. No anti-bot or ToS conflict, because the site itself offers the tools.
-- **User mode (for sites that have not joined yet):** the MCPify Chrome extension runs the same tools **inside the user's own logged-in tab**, only with consent and while the user is present. No credentials leave the browser.
+Open https://buspass.mcpifyscsr.xyz (or https://voice.mcpifyscsr.xyz) and press **Start a call** (bottom-right). Allow the microphone.
+
+**Say:**
+- *"I want to renew my bus pass. The pass number is B P S 2025 004217, date of birth 19 August 2004, for 1 December 2026 to 31 May 2027. Just check it, don't submit."* (dry run; the forgiving inputs accept spoken dates and numbers)
+- *"Track my order D B ORD 100245, mobile 98765 43210."*
+- *"Check the status of application S S P 2026 000124, date of birth 12 April 2005."*
+
+The agent (`claude-haiku-5-5` on ElevenLabs) calls the same MCP tools, reads back the details, and asks **"Shall I submit?"** before anything is sent. English works end to end; Kannada and Hindi prompts are shown on the voice page but were not tested end to end.
+
+| Sahayak button on the Bus Pass portal | Voice page (agent + portal + live run) | The agent on ElevenLabs |
+|---|---|---|
+| ![](docs/screenshots/portal-buspass-sahayak.jpg) | ![](docs/screenshots/voice-page.jpg) | ![](docs/screenshots/voice-elevenlabs-agent.jpg) |
+
+Set up your own agent: `ELEVENLABS_API_KEY` in `.env`, then `pnpm voice:up --url https://mcp.<your-domain>/mcp` (creates or updates the agent, its prompt and model; it does not start a call).
+
+### 3. Claude (or any MCP agent)
+
+```bash
+claude mcp add --transport http mcpify https://mcp.mcpifyscsr.xyz/mcp
+```
+Claude Desktop / Cursor / any MCP client: add a remote server with URL `https://mcp.mcpifyscsr.xyz/mcp` (streamable HTTP). Then keep **https://mcp.mcpifyscsr.xyz** open to watch every step live.
+
+**Prompts:**
+- *"Use mcpify to apply for the state scholarship for Asha Demo: born 2005-04-12, female, mobile 9876543210, asha.demo@example.com, B.Sc 2nd Year, Demo Government College, income 180000, OBC, she confirms the declaration."*
+- *"Do a dry run of renewing bus pass BPS-2025-004217 (DOB 2004-08-19) from 2026-12-01 to 2027-05-31."*
+- *"Track Demo Bazaar order DB-ORD-100245 with mobile 9876543210, then start a return of the steel water bottle because it was damaged. Dry run only."*
+- *"What forms am I eligible for? I just passed Class 12."* (Autopilot: `mcpify_radar`, `mcpify_life_event`)
+- *"Verify receipt bcae4a0f-2ba9-4523-a3d1-3b41a6aa3637."* (`mcpify_verify_receipt`)
+
+**Tools on the server:** 7 portal tools (`scholarship__apply_scholarship`, `scholarship__check_application_status`, `fees__check_dues`, `fees__pay_semester_fee`, `buspass__renew_bus_pass`, `shop__track_order`, `shop__return_item`) and 7 helpers (`mcpify_continue`, `mcpify_get_run`, `mcpify_cancel`, `mcpify_verify_receipt`, `mcpify_radar`, `mcpify_life_event`, `mcpify_cascade_status`). Every portal tool accepts `mcpify_dry_run: true`. Personal endpoint with installed Hub tools: `https://mcp.mcpifyscsr.xyz/u/<your-key>/mcp` (shown on Hub → My MCP).
+
+| Live run view: every step checked, and the savings counter | The same run in the dashboard |
+|---|---|
+| ![](docs/screenshots/live-view.jpg) | ![](docs/screenshots/dashboard-run-telegram.jpg) |
+
+### 4. Chrome extension (user mode, for sites that have not joined)
+
+```bash
+MCPIFY_DEMO_ORIGINS=https://scholarship.mcpifyscsr.xyz,https://fees.mcpifyscsr.xyz,https://buspass.mcpifyscsr.xyz,https://shop.mcpifyscsr.xyz \
+MCPIFY_API_BASE=https://api.mcpifyscsr.xyz pnpm --filter @mcpify/extension build
+```
+Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → `apps/extension/dist`. Open a portal and click the MCPify icon to open the side panel. (A plain `pnpm build:web` builds it for localhost.)
+
+What to show: **Tools** for the open site (with step counts and "sends: asks you first"), **Dry run** and **Network guard** switches, **Ask about this site** (*"What documents do I need?"*), the site **FAQ**, **Radar** (*"What you may be owed"* from details saved on the device), **Chat** (*"check the status of SSP-2026-000124"*), and **Settings** → saved details in a PIN-locked vault on the device (never sent to our server).
+
+| Portal + side panel | Radar | Chat |
+|---|---|---|
+| ![](docs/screenshots/extension-on-portal.jpg) | ![](docs/screenshots/extension-sidepanel-radar.jpg) | ![](docs/screenshots/extension-sidepanel-chat.jpg) |
+
+**Site owners** can skip the extension: one script tag publishes the tools in the page through WebMCP (`navigator.modelContext`). Copy it from Dashboard → Sites → a site → *Copy script tag*.
+
+## Complete demo script with prompts
+
+A 10-minute run of the whole product. Before you start: `./infra/deploy.sh reset` on the server (tools back to v1 so the repair moment happens), seal password set on https://app.mcpifyscsr.xyz/seal/setup, the n8n workflow published, extension built for the deployed portals.
+
+| Time | Screen | Do / say |
+|---|---|---|
+| 0:00 | slides | **Problem:** sites without APIs; screenshot agents are slow, costly and unsafe on forms. **Idea:** "AI fills, the human seals". |
+| 1:00 | Dashboard → **Record** (or a 25 s clip) | Record a task once → compile → the step contracts in **Tools → Apply for State Scholarship** (20 steps, risk badges, locators, pre/post checks) → Approve. |
+| 2:00 | **Phone: Telegram** + laptop: **live view** | Paste the Asha Demo message (above) → "Yes" → **seal link**, approve with the password → "Done" → OTP from `/phone` → CAPTCHA picture → final seal → **Application ID + receipt**. The live view shows every step checked and the **counter** going up. |
+| 4:30 | Bus Pass portal → **Start a call** | Say the bus pass dry-run line. Point out: spoken dates and numbers are understood (forgiving inputs), nothing is sent in a dry run. |
+| 5:30 | **Layout Lab** + Claude | Tick **M1 + M2** in https://scholarship.mcpifyscsr.xyz/__lab → ask Claude for a scholarship **dry run** → the broken step is **repaired inside the run** (tool becomes v2, see **Repairs**). Optional: **M8** (new required field) → it **stops safely**. |
+| 7:00 | Dashboard → **Arena** | Injection Arena (M11/M12): hidden instructions and a decoy button; MCPify warns and never obeys. |
+| 7:30 | Chrome **extension** | Side panel on a portal: tools, dry run + network guard, *Ask about this site*, Radar. |
+| 8:00 | **Hub** | Community tools with health checks and "verified", **Q&A** with the **AI explainer video**, **My MCP** personal endpoint, leaderboard. |
+| 8:45 | Dashboard → **Receipts**, **Weather**, **Observability** | Verify a receipt signature; watchdog tiles (green/amber/red); live traffic. |
+| 9:15 | live view counter | Tokens and cost saved vs screenshot agents (estimate, see below); benchmarks 100/100, ~0.7 s, 0 model calls. |
+| 9:40 | slides | Privacy in one breath (next section), who pays, close. |
+
+Fallbacks: if a live part stalls for more than 10 s, play the recorded clip; everything also runs on a laptop (`pnpm demo`).
+
+## Screens
+
+<details open><summary><b>Owner dashboard</b> (app.mcpifyscsr.xyz)</summary>
+
+| Home | Tools | Step contracts of one tool |
+|---|---|---|
+| ![](docs/screenshots/dashboard-home.jpg) | ![](docs/screenshots/dashboard-tools.jpg) | ![](docs/screenshots/dashboard-tool-steps.jpg) |
+| **Runs** | **Signed receipt** | **Repairs** (verified fix proposals) |
+| ![](docs/screenshots/dashboard-runs.jpg) | ![](docs/screenshots/dashboard-receipt.jpg) | ![](docs/screenshots/dashboard-repairs.jpg) |
+| **Autopilot** (Radar, life events) | **Portal weather** (watchdog) | **Injection arena** |
+| ![](docs/screenshots/dashboard-autopilot.jpg) | ![](docs/screenshots/dashboard-weather.jpg) | ![](docs/screenshots/dashboard-arena.jpg) |
+| **Sites** | **Per-site catalog + script tag** | **Observability** |
+| ![](docs/screenshots/dashboard-sites.jpg) | ![](docs/screenshots/dashboard-site-catalog.jpg) | ![](docs/screenshots/dashboard-observability.jpg) |
+| **Record a task** | **Audit log** | **Receipts** |
+| ![](docs/screenshots/dashboard-record.jpg) | ![](docs/screenshots/dashboard-audit.jpg) | ![](docs/screenshots/dashboard-receipts.jpg) |
+</details>
+
+<details open><summary><b>Human Seal</b></summary>
+
+| Set up (passkey or password) | After the final approval |
+|---|---|
+| ![](docs/screenshots/seal-setup.jpg) | ![](docs/screenshots/seal-submitted.jpg) |
+</details>
+
+<details open><summary><b>MCPify Hub</b> (hub.mcpifyscsr.xyz)</summary>
+
+| Community tools | A tool (steps, health check, verified) | Make a tool guide |
+|---|---|---|
+| ![](docs/screenshots/hub-home.jpg) | ![](docs/screenshots/hub-tool.jpg) | ![](docs/screenshots/hub-guide.jpg) |
+| **Q&A** | **AI explainer video on a question** | **Websites** |
+| ![](docs/screenshots/hub-questions.jpg) | ![](docs/screenshots/hub-question.jpg) | ![](docs/screenshots/hub-sites.jpg) |
+| **Request board** | **Leaderboard** | |
+| ![](docs/screenshots/hub-requests.jpg) | ![](docs/screenshots/hub-leaderboard.jpg) | |
+</details>
+
+<details open><summary><b>Demo portals</b> (fictional)</summary>
+
+| State Scholarship | Application status | Demo phone (OTPs) |
+|---|---|---|
+| ![](docs/screenshots/portal-scholarship.jpg) | ![](docs/screenshots/portal-scholarship-status.jpg) | ![](docs/screenshots/portal-phone-otp.jpg) |
+| **University Fees** | **Demo Bazaar** | **Track order** |
+| ![](docs/screenshots/portal-fees.jpg) | ![](docs/screenshots/portal-shop.jpg) | ![](docs/screenshots/portal-shop-track.jpg) |
+| **Layout Lab** (M1–M12) | **Bus Pass + Sahayak** | **Live run view** |
+| ![](docs/screenshots/portal-layout-lab.jpg) | ![](docs/screenshots/portal-buspass-sahayak.jpg) | ![](docs/screenshots/live-view.jpg) |
+</details>
 
 ## How it works
 
 ```mermaid
 flowchart LR
   subgraph L1["01 · Learn + compile (once per task)"]
-    A[Demonstration] --> B[Playwright recorder] --> C[Compiler<br/>Claude Haiku 5.5 on Bedrock] --> D[Semantic Step Contracts] --> E[Versioned registry]
+    A[Demonstration] --> B[Playwright recorder] --> C[Compiler<br/>rules + Claude Haiku 5.5] --> D[Semantic Step Contracts] --> E[Versioned registry<br/>Postgres]
   end
   subgraph L2["02 · Verified execution (every agent call)"]
-    F[Agent / voice client] --> G[MCP / WebMCP tool call] --> H[Consent + preview] --> I[Check → Execute → Verify] --> J[OTP · review · submit · receipt]
+    F[Claude · Telegram · Voice · Extension] --> G[MCP / WebMCP tool call] --> I[Check → Execute → Verify<br/>0 model calls] --> H[Pause: seal · OTP · CAPTCHA] --> J[Submit · signed receipt]
   end
   subgraph L3["03 · Verified selective repair (only on failure)"]
-    K[Freeze failed step] --> M[Collect evidence] --> N[Propose fix] --> O[Sandbox test] --> P{Verified and<br/>reversible?}
-    P -- yes --> Q[Versioned patch]
+    K[Freeze failed step] --> M[Collect evidence] --> N[Propose fix] --> O[Replay in the run] --> P{Verified and<br/>reversible?}
+    P -- yes --> Q[Tool v+1]
     P -- no --> R[Stop safely, human review]
   end
   E -- load contract --> I
-  I -- step contract fails --> K
+  I -- step check fails --> K
   Q --> E
 ```
 
 ### Semantic Step Contracts
 
-Each step of a tool is a contract, not just a recorded click:
+Each step is a contract, not a recorded click (a real step from the Demo Bazaar *Track order* tool):
 
 ```json
 {
-  "step": "enter_annual_income",
-  "intent": "Fill the applicant's annual family income",
-  "param": "annual_income",
-  "locators": ["label:Annual Income", "#txtIncome", "near:'Income Details'"],
-  "pre": "Income section is visible",
-  "post": "Field shows the entered value; no validation error",
+  "id": "enter_order_id",
+  "intent": "Fill the order ID",
+  "action": {
+    "type": "fill",
+    "param": "order_id"
+  },
+  "locators": [
+    {
+      "kind": "testid",
+      "value": "order_id"
+    },
+    {
+      "kind": "id",
+      "value": "txtOrderId"
+    },
+    {
+      "kind": "name",
+      "value": "orderId"
+    },
+    {
+      "kind": "label",
+      "value": "Order ID"
+    }
+  ],
+  "pre": [
+    {
+      "kind": "visible",
+      "locators": [
+        {
+          "kind": "testid",
+          "value": "order_id"
+        },
+        {
+          "kind": "id",
+          "value": "txtOrderId"
+        },
+        {
+          "kind": "name",
+          "value": "orderId"
+        },
+        {
+          "kind": "label",
+          "value": "Order ID"
+        }
+      ]
+    }
+  ],
+  "post": [
+    {
+      "kind": "valueEquals",
+      "locators": [
+        {
+          "kind": "testid",
+          "value": "order_id"
+        },
+        {
+          "kind": "id",
+          "value": "txtOrderId"
+        },
+        {
+          "kind": "name",
+          "value": "orderId"
+        },
+        {
+          "kind": "label",
+          "value": "Order ID"
+        }
+      ],
+      "param": "order_id"
+    },
+    {
+      "kind": "noErrorNear",
+      "locators": [
+        {
+          "kind": "testid",
+          "value": "order_id"
+        },
+        {
+          "kind": "id",
+          "value": "txtOrderId"
+        },
+        {
+          "kind": "name",
+          "value": "orderId"
+        },
+        {
+          "kind": "label",
+          "value": "Order ID"
+        }
+      ]
+    }
+  ],
   "risk": "fill",
-  "repair": "auto_allowed",
-  "evidence": "trace + signed receipt"
+  "repair": "auto"
 }
 ```
 
-### Risk-aware execution
-
-| Risk class | Rule |
+| Risk | Rule |
 |---|---|
-| `read` | Runs freely |
-| `fill` | Runs; automatic repair allowed |
-| `commit` (Next, Save, Submit) | Needs the user's review and confirmation |
-| `auth` / irreversible (login, OTP, payment) | Human only; **never** automatically repaired |
+| `read` | runs freely |
+| `fill` | runs; automatic repair allowed |
+| `commit` (Next / Save / Submit) | the person reviews and approves (**Human Seal**: passkey or password, bound to a digest of exactly what will be sent) |
+| `auth` (login, OTP, CAPTCHA, payment) | the person does it; **never** automated, **never** auto-repaired |
 
-**Dry-run mode** blocks every `commit` step and, at the network level, every request that would send data. We use it to demonstrate on real government websites without submitting anything.
+**Dry run** fills and checks but skips every send; on third-party sites a network guard also blocks every POST/PUT/PATCH/DELETE. We used it once on a real site (India Post "Calculate Postage": 4 steps verified, the POST blocked, nothing sent).
 
-### Verified selective repair
+**Self-repair**, measured on the Layout Lab (bench/results/summary.md): 7 of 10 layout changes pass unchanged, **M1+M2** and **M9** are healed inside the run (tool v+1), **M6** and **M8** stop safely for a human. **M11/M12** (prompt injection in the page) are reported as warnings and never change what the engine does.
 
-When a website changes, MCPify does not re-learn the whole site. It freezes only the broken step, collects evidence (current DOM and the step's intent), proposes a fix, replays it in a sandbox and checks the postcondition. A fix is applied as a versioned patch only if it is **verified and reversible**; otherwise the tool stops and asks a human.
+**Also built:** Autopilot (Radar of schemes you may be owed, life-event cascades that start several forms, conflict checks), watchdog canary dry runs every 5 minutes (portal weather), receipt chain (tamper detection), MCPify Hub (publish, health checks, verify, stars, installs into a personal MCP, fixes, request board, credits, Q&A, AI explainer videos), similar-form suggestions, forgiving inputs for voice, mcpify.js (WebMCP script tag).
 
-## Run it
+## Safety and privacy
 
-```bash
-corepack enable && pnpm install
-pnpm --filter @mcpify/portals exec playwright install chromium
-docker compose up -d          # Postgres
-pnpm demo                     # builds mcpify.js + extension, then API :4000, portals :5101-5103, MCP server :4100
-pnpm --filter @mcpify/dashboard dev    # owner dashboard :3000 (optional)
-```
-| URL | What |
-|---|---|
-| http://localhost:4100 | live run view (every step: check → do → verify) |
-| http://localhost:4100/mcp | MCP endpoint (Claude Code in this repo picks it up from `.mcp.json`) |
-| http://localhost:3000 | owner dashboard: tools, runs, repairs, receipts, audit |
-| http://localhost:5101 / 5102 / 5103 | demo portals (scholarship, fees, bus pass); `/phone` shows OTPs, `/__lab` changes the layout live |
+- **The AI never sees secrets.** Passwords and OTPs are typed by the person and passed straight to the page; they are never stored in logs, the database, traces or receipts. Fields marked `sensitive` are redacted before any LLM call.
+- **No model at run time.** Filling forms is verified code (0 model calls); the LLM is used only to compile tools, help repair, answer "ask about this site", and write Hub explainer scripts, capped per day (`LLM_DAILY_CALL_LIMIT`).
+- **The human seals every submit,** with a passkey or seal password, on a page that shows exactly what will be sent.
+- **CAPTCHA is never solved by AI.** The picture is shown to the person.
+- **On-device vault.** The extension's saved details are encrypted with a PIN and stay on the device.
+- **Real third-party sites: dry run only**, at human pace, a few runs at most.
+- **Signed proof.** Every finished run gets an Ed25519 receipt chained to the previous one.
+- **Prompt injection:** text on a page can never change the tool's steps; suspicious text is reported.
+- **Hosting:** the demo server is AWS **Sydney** (ap-southeast-2) using the Claude API. A real deployment for India would run in AWS Mumbai with Claude on Amazon Bedrock in India.
 
-Make a new tool: `pnpm --filter @mcpify/recorder record --site scholarship --task <name>` → `pnpm --filter @mcpify/compiler compile --recording <file>` → `pnpm --filter @mcpify/mcp-server approve <draft.json>`.
-Chrome extension: `pnpm build:web`, then load `apps/extension/dist` unpacked. Benchmarks: `pnpm --filter @mcpify/bench bench` (results in `bench/results/summary.md`).
-Tests: `pnpm test` (Postgres must be running). Status of every part: `docs/STATUS.md`.
+**Known gaps** (honest list): the owner dashboard and owner API have **no login yet**; the Human Seal uses one shared demo identity; non-sensitive inputs (name, mobile, email) are stored in run records with no retention policy yet; Kannada/Hindi voice is untested end to end; the measured computer-use baseline was not run.
+
+## Numbers: benchmarks and tokens saved
+
+**Measured** (bench/results/summary.md: Apple M3, headless Chromium, no LLM configured):
+
+| Flow | Runs | Success | Mean time | Model calls |
+|---|---|---|---|---|
+| Scholarship apply (20 steps) | 20 | 20/20 | 712 ms | 0 |
+| Application status (5 steps) | 20 | 20/20 | 234 ms | 0 |
+| Fee dues (7 steps) | 20 | 20/20 | 264 ms | 0 |
+| Fee payment, dry run (9 steps) | 20 | 20/20 | 418 ms | 0 |
+| Bus pass renewal (15 steps) | 20 | 20/20 | 777 ms | 0 |
+
+**Tokens and cost saved: an estimate, not a measurement.** The live view counts it per MCP call ([apps/mcp-server/src/savings.ts](apps/mcp-server/src/savings.ts)). It compares MCPify with a **screenshot agent on Claude Sonnet 5.5** ($2 / $10 per million input / output tokens) filling the same form:
+
+- the screenshot agent takes one turn per form step plus 2 (open the page, read the result); each turn sends ~2,000 fixed prompt tokens, the last 3 screenshots (1280×800 ≈ 1,365 tokens each) and ~200 tokens of history per earlier turn, and writes ~150 tokens;
+- MCPify, priced on the same model, costs the calling agent ~600 tokens per MCP call (arguments + compact result); the engine makes 0 model calls (measured above).
+
+| Form | Screenshot agent | MCPify | Saved |
+|---|---|---|---|
+| Scholarship apply (20 steps, 5 calls) | ≈179,495 tokens · $0.385 | 3,000 tokens · $0.010 | **≈176,495 tokens · $0.375 (~98%)** |
+| Bus pass renewal (15 steps, 4 calls) | ≈129,270 · $0.279 | 2,400 · $0.008 | ≈126,870 · $0.271 |
+| Fee dues (7 steps, 2 calls) | ≈59,310 · $0.129 | 1,200 · $0.004 | ≈58,110 · $0.125 |
+| Status check (5 steps, 1 call) | ≈43,820 · $0.096 | 600 · $0.002 | ≈43,220 · $0.094 |
+
+Only runs started through MCP count (not watchdog checks); the counter resets when the server restarts. The real computer-use baseline is in `bench/README.md` and needs a paid API run.
 
 ## Tech stack
 
-| Layer | Tools |
+| Layer | What we used |
 |---|---|
-| Experience | Chrome extension (user mode), Next.js owner dashboard on AWS Amplify |
-| Agent interface | **MCP server** (remote, for any agent) · **WebMCP** (in-page tools; MCP-B polyfill until browsers ship it) |
-| Intelligence | Claude Haiku 5.5 on Amazon Bedrock (compile + repair) · ElevenLabs Agents / Sarvam (Kannada and Hindi voice client that calls our MCP tools) |
-| Automation | Playwright recorder · Verified engine (check → execute → verify) on AWS Fargate |
-| Data and cloud | RDS PostgreSQL + S3 (registry, audit log, traces) · AWS KMS (signed receipts) · .xyz domains |
+| Language / build | TypeScript (strict, ESM), Node 22, pnpm workspaces (16 packages), Zod contracts, Vitest |
+| Automation | Playwright (recorder, engine driver, explainer videos), a DOM driver for the extension, declarativeNetRequest network guard |
+| API + data | Fastify, Drizzle ORM, PostgreSQL, Ed25519 receipts (local key; KMS-ready), local blob store (S3-ready) |
+| Agent interfaces | MCP server (official TypeScript SDK, streamable HTTP), WebMCP / MCP-B (`mcpify.js`), Chrome MV3 extension |
+| AI | Claude Haiku 5.5 (`claude-haiku-5-5`) through `packages/llm` (Claude API or Amazon Bedrock) |
+| Clients | ElevenLabs Agents (voice), n8n + Telegram Bot API, WhatsApp (docs/WHATSAPP.md) |
+| Web | Next.js dashboard + Hub, WebAuthn passkeys (Human Seal), GitHub OAuth (Hub sign-in) |
+| Infra | AWS EC2 (one t3.large), Docker Compose, Caddy (automatic HTTPS, wildcard domain), GitHub Actions CI → CD via OIDC + SSM Run Command |
 
-## Demo plan
+## Run it on your laptop
 
-- **2–3 demo portals we build and own:** owner mode, full submit, live self-repair when a judge changes the layout.
-- **2–3 real government websites:** user mode in **dry-run**, with zero data sent.
-- **Benchmarks:** MCPify vs a computer-use agent on time per task and model calls per task, 20+ runs per flow, and repair rate across 10 deliberate layout changes.
+Needs Node 22+, pnpm (via corepack), Docker.
 
-## Responsible use
+```bash
+git clone https://github.com/RohanNK86/Khaos.git mcpify && cd mcpify
+corepack enable && pnpm install
+pnpm --filter @mcpify/portals exec playwright install chromium
+cp .env.example .env            # optional: ANTHROPIC_API_KEY for the AI parts (everything else works without it)
+docker compose up -d            # Postgres
+pnpm demo                       # API :4000, portals :5101-5104, MCP server :4100 (+ builds mcpify.js and the extension)
+pnpm --filter @mcpify/dashboard dev   # dashboard + Hub on :3000
+```
 
-- Never stores passwords or OTPs; the user enters their own OTP and solves any CAPTCHA themselves.
-- No submission without the user's review and confirmation; every action produces a receipt and an audit entry.
-- Never automates login, OTP or payment steps without a human.
-- Real third-party sites are used only in dry-run, at human pace, and only where their terms allow it.
+| URL | What |
+|---|---|
+| http://localhost:4100 | live run view + savings counter |
+| http://localhost:4100/mcp | MCP endpoint (Claude Code in this repo picks it up from `.mcp.json`) |
+| http://localhost:3000 | dashboard; Hub at http://localhost:3000/hub |
+| http://localhost:5101 · 5102 · 5103 · 5104 | scholarship · fees · bus pass · Demo Bazaar; `/phone` shows OTPs, `/__lab` changes the layout |
+
+- Reset before a rehearsal: `pnpm demo:reset` (tools back to v1, portals cleared).
+- Fill the Hub with demo community data: `pnpm --filter @mcpify/api hub:demo`.
+- Public URLs from a laptop (for Telegram or voice): `pnpm telegram` (Cloudflare quick tunnels; prints the MCP URL) or `pnpm voice:up`.
+- Make a new tool: `pnpm --filter @mcpify/recorder record --site scholarship --task <name>` → `pnpm --filter @mcpify/compiler compile --recording <file>` → approve it in the dashboard (Tools) or `pnpm --filter @mcpify/mcp-server approve <draft.json>`.
+- Benchmarks: `pnpm --filter @mcpify/bench bench`. Tests: `pnpm test` (Postgres running).
+
+## Deploy your own (AWS)
+
+Full guide: [infra/README.md](infra/README.md). In short: one EC2 instance (Ubuntu 24.04, t3.large, 30 GB), an Elastic IP, a wildcard DNS record `*.<domain>` → the IP (or use `<ip-with-dashes>.sslip.io`), then on the box:
+
+```bash
+git clone https://github.com/RohanNK86/Khaos.git && cd Khaos
+cp .env.aws.example .env && nano .env    # DOMAIN, POSTGRES_PASSWORD, LAB_TOKEN, optional ANTHROPIC_API_KEY, HUB_MAINTAINERS, GitHub OAuth
+./infra/deploy.sh up                     # build + start (Caddy gets HTTPS certificates)
+./infra/deploy.sh status                 # every URL should say 200
+```
+Day to day: `./infra/deploy.sh reset | hub-demo | repoint | logs | update | down`. CI/CD: `.github/workflows/deploy.yml` deploys every green `main` through OIDC + SSM (setup in infra/README.md). After a domain change: update `DOMAIN`, `up`, `reset`, `repoint`, then point n8n, `pnpm voice:up --url` and the extension build at the new domain.
+
+## Project reference
+
+The sections below are generated from the code by the wHACKiest README tool. Deeper docs: [How it works](docs/HOW-IT-WORKS.md) · [Contracts](docs/01-CONTRACTS.md) · [Architecture](docs/00-ARCHITECTURE.md) · [Demo](docs/DEMO.md) · [Telegram](docs/TELEGRAM.md) · [WhatsApp](docs/WHATSAPP.md) · [Status](docs/STATUS.md).
+
 
 <!-- whackiest:begin architecture -->
 ## Architecture

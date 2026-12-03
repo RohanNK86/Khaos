@@ -36,13 +36,13 @@
 
 | | |
 |---|---|
-| **Category** | Web application · AI / ML · Developer tool |
+| **Category** | Web application · Developer tool · AI / ML |
 | **Languages** | TypeScript (92%), JavaScript (5%) |
 | **Key technologies** | TypeScript, Vitest, WebAuthn (passkeys), Drizzle ORM, Fastify, Playwright, PostgreSQL, Zod |
 | **Runtime** | Node.js 22 |
 | **Components** | 16 workspace packages |
 | **Tests** | 73 test files (Vitest, Playwright) |
-| **Problem statement** | `README.md#problem` |
+| **Problem statement** | `PRODUCT.md` |
 <!-- whackiest:end glance -->
 
 <a id="problem"></a>
@@ -509,7 +509,6 @@ Day to day: `./infra/deploy.sh reset | hub-demo | repoint | logs | update | down
 
 The sections below are generated from the code by the wHACKiest README tool. Deeper docs: [How it works](docs/HOW-IT-WORKS.md) · [Contracts](docs/01-CONTRACTS.md) · [Architecture](docs/00-ARCHITECTURE.md) · [Demo](docs/DEMO.md) · [Telegram](docs/TELEGRAM.md) · [WhatsApp](docs/WHATSAPP.md) · [Status](docs/STATUS.md).
 
-
 <!-- whackiest:begin architecture -->
 ## Architecture
 
@@ -606,12 +605,6 @@ Set these in `.env` (template: `.env.example`):
 | `PUBLIC_MCP_URL` |  |
 <!-- whackiest:end configuration -->
 
-<!-- whackiest:begin deployment -->
-## Deployment
-
-Deployment assets: `Dockerfile`, `docker-compose`, `infra/`.
-<!-- whackiest:end deployment -->
-
 <!-- whackiest:begin testing -->
 ## Testing
 
@@ -629,16 +622,6 @@ pnpm test
 
 **Model identifiers referenced in code:** `claude-haiku-5-5`, `anthropic.claude-haiku-5-5`, `llamaindex`
 <!-- whackiest:end models -->
-
-<!-- whackiest:begin evaluation -->
-## Evaluation metrics
-
-Evaluation code lives in `bench/`.
-
-**Metrics tracked:** model calls, p50, p95
-
-**Run:** `pnpm smoke:autopilot`
-<!-- whackiest:end evaluation -->
 
 <!-- whackiest:begin commands -->
 ## Commands
@@ -699,6 +682,7 @@ bench/
 └── src
 docs/
 ├── requests
+├── screenshots
 └── team
 fixtures/
 ├── cascades
@@ -720,6 +704,55 @@ tools/
 ```
 <!-- whackiest:end structure -->
 
+<!-- whackiest:begin problem -->
+## Problem statement
+
+#### Platform
+
+web
+
+#### Users
+Everyone who has to fill forms on websites that have no API, mainly ordinary end users on their own laptop
+(students, families, job seekers) using the MCPify Chrome extension side panel next to the website. Other audiences:
+site owners (owner dashboard), the community that builds tools (MCPify Hub), AI agents (MCP), and hackathon judges
+watching the demo (wHACKiest 2026, team khaos).
+
+#### Product Purpose
+MCPify turns a website that has no API into verified tools: a person records a task once, MCPify compiles it into a
+tool contract (steps, risk class, checks), and agents, a voice assistant, WhatsApp, the browser extension, or the site
+itself run it. Success: the form gets filled correctly and safely, the person stays in control of every send, and a
+site redesign is repaired or stopped safely instead of silently breaking.
+
+#### Positioning
+Verified, deterministic form automation for legacy websites: every step is checked before and after, the final submit
+always needs the person (Human Seal, or "Confirm and send" in the extension), no AI runs inside the run loop (about
+0.7 s per run, 0 model calls), and self-repair handles redesigns. Works on any website with forms; government portals
+are the running example.
+
+#### Operating Context
+- The extension is a Chrome MV3 **side panel** (about 360–420 px wide) next to the live website in the same tab.
+
+…full text in `PRODUCT.md`.
+<!-- whackiest:end problem -->
+
+<!-- whackiest:begin features -->
+## Features
+
+- **api**: Fastify 5 + Drizzle (Postgres) API at `http://localhost:4000` (env `API_PORT`). Implements every endpoint of `docs/01-CONTRACTS.md` §11, runs tools server-side (Playwright), issues signed receipts, and proxies agent steps to Claude.
+- **extension**: MCPify in the user's own tab (Chrome MV3)
+- **mcp-server**: Remote MCP server (streamable HTTP, stateless) at `http://localhost:4100/mcp` (env `MCP_PORT`), plus a **live run view** at `http://localhost:4100/`. It is a thin client of the MCPify API (`API_URL`, default `http://localhost:4000`, see `apps/api`): the API owns tools, runs,…
+- **portals**: Demo portals
+- **recorder**: Record a task once
+- **voice**: Sahayak voice client (C13 prep)
+- **bench**: Everything runs in-process on random ports: the 3 demo portals, the API (scratch database `mcpify_bench`), the MCP server, and a real MCP client. Each flow: tool call → the bench answers every pause like a person would (approve; OTP from the portal's phone; CAPTCHA; demo…
+- **agent-ready**: mcpify.js, the one script tag
+- **compiler**: Recording → draft Tool (Semantic Step Contracts)
+- **contracts**: Zod schemas and types for everything in `docs/01-CONTRACTS.md`.
+- **engine**: The verified engine
+- **llm**: The only place that calls Claude (Claude Haiku 5.5). `LLM_PROVIDER=bedrock` (default; Mantle client, `AWS_REGION`, `BEDROCK_MODEL_ID`) or `anthropic` (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL_ID`).
+- **repair**: Verified Selective Repair (C12)
+<!-- whackiest:end features -->
+
 ## Team khaos
 
 | Role | Name |
@@ -729,4 +762,4 @@ tools/
 | Member | Rohan N Karadigudd |
 | Member | Subhash Kashyap K H |
 
-<!-- whackiest:meta profile=04d7283bd810 generator=v1 · sections between whackiest:begin/end markers are regenerated; edit outside them, or delete a section's markers to own it -->
+<!-- whackiest:meta profile=69bf3122f8df generator=v1 · sections between whackiest:begin/end markers are regenerated; edit outside them, or delete a section's markers to own it -->

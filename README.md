@@ -20,16 +20,17 @@
 ## Contents
 1. [What MCPify does](#what-mcpify-does)
 2. [Try it now: live URLs](#try-it-now-live-urls)
-3. [The four ways to use it](#the-four-ways-to-use-it) (Telegram · Voice · Claude / any MCP agent · Chrome extension)
-4. [Complete demo script with prompts](#complete-demo-script-with-prompts)
-5. [Screens](#screens)
-6. [How it works](#how-it-works)
-7. [Safety and privacy](#safety-and-privacy)
-8. [Numbers: benchmarks and tokens saved](#numbers-benchmarks-and-tokens-saved)
-9. [Tech stack](#tech-stack)
-10. [Run it on your laptop](#run-it-on-your-laptop)
-11. [Deploy your own (AWS)](#deploy-your-own-aws)
-12. [Project reference](#project-reference) and [Team](#team-khaos)
+3. [MCPify Hub: the community layer](#mcpify-hub-the-community-layer)
+4. [The four ways to use it](#the-four-ways-to-use-it) (Telegram · Voice · Claude / any MCP agent · Chrome extension)
+5. [Complete demo script with prompts](#complete-demo-script-with-prompts)
+6. [Screens](#screens)
+7. [How it works](#how-it-works)
+8. [Safety and privacy](#safety-and-privacy)
+9. [Numbers: benchmarks and tokens saved](#numbers-benchmarks-and-tokens-saved)
+10. [Tech stack](#tech-stack)
+11. [Run it on your laptop](#run-it-on-your-laptop)
+12. [Deploy your own (AWS)](#deploy-your-own-aws)
+13. [Project reference](#project-reference) and [Team](#team-khaos)
 
 <!-- whackiest:begin glance -->
 ## At a glance
@@ -62,26 +63,87 @@ Who it helps: **citizens** (fill government forms from Telegram or by voice, in 
 
 ## Try it now: live URLs
 
-Everything below runs on one AWS EC2 box (Docker Compose + Caddy HTTPS). **All portals are fictional demo sites with test data**; nothing is a real government service.
+Everything runs on **one AWS EC2 instance (m7i.large, Sydney / ap-southeast-2)** with Docker Compose and Caddy (automatic HTTPS for every subdomain of `mcpifyscsr.xyz`). **All portals are fictional demo sites with test data**; nothing is a real government service.
 
-| What | URL | Notes |
+### Main apps
+
+| What | Link |
+|---|---|
+| **Telegram bot** (MCPify Sahayak) | https://t.me/mcpify_sahayak_bot |
+| **Owner dashboard** | https://app.mcpifyscsr.xyz |
+| **MCPify Hub** (community, GitHub sign-in) | https://hub.mcpifyscsr.xyz |
+| **MCP endpoint** (Claude, n8n, ElevenLabs) | `https://mcp.mcpifyscsr.xyz/mcp` |
+| **Live run view** (+ tokens & cost saved counter) | https://mcp.mcpifyscsr.xyz |
+| **Voice page** (Sahayak) | https://voice.mcpifyscsr.xyz |
+| **API health** | https://api.mcpifyscsr.xyz/health |
+
+### Dashboard pages
+
+| Page | Link |
+|---|---|
+| Observability (Brownie Challenge 3) | https://app.mcpifyscsr.xyz/observability |
+| Sites | https://app.mcpifyscsr.xyz/sites |
+| Tools | https://app.mcpifyscsr.xyz/tools |
+| Runs | https://app.mcpifyscsr.xyz/runs |
+| Receipts | https://app.mcpifyscsr.xyz/receipts |
+| Repairs | https://app.mcpifyscsr.xyz/repairs |
+| Audit log | https://app.mcpifyscsr.xyz/audit |
+| Autopilot | https://app.mcpifyscsr.xyz/autopilot |
+| Weather (portal health) | https://app.mcpifyscsr.xyz/weather |
+| Record a tool | https://app.mcpifyscsr.xyz/record |
+| Injection Arena (needs `LAB_TOKEN`) | https://app.mcpifyscsr.xyz/arena |
+| Human Seal setup | https://app.mcpifyscsr.xyz/seal/setup |
+
+### Hub pages
+
+| Page | Link |
+|---|---|
+| Hub home (community tools) | https://hub.mcpifyscsr.xyz |
+| Sign in | https://hub.mcpifyscsr.xyz/hub/login |
+| My profile (credits, MCP key) | https://hub.mcpifyscsr.xyz/hub/me |
+| Q&A + AI explainer videos | https://hub.mcpifyscsr.xyz/hub/questions |
+| Requests | https://hub.mcpifyscsr.xyz/hub/requests |
+| Leaderboard | https://hub.mcpifyscsr.xyz/hub/leaderboard |
+| All sites' tools | https://hub.mcpifyscsr.xyz/hub/sites |
+| Publish a tool | https://hub.mcpifyscsr.xyz/hub/publish |
+| Guide ("Make a tool") | https://hub.mcpifyscsr.xyz/hub/guide |
+
+### Demo portals (fictional, test data only)
+
+| Portal | Site | Demo OTPs |
 |---|---|---|
-| **Telegram bot** | https://t.me/mcpify_sahayak_bot | "MCPify Sahayak": open it and say hi |
-| **Owner dashboard** | https://app.mcpifyscsr.xyz | tools, runs, repairs, receipts, autopilot, weather, arena, observability |
-| **Human Seal** | https://app.mcpifyscsr.xyz/seal/setup | approve submissions with a passkey or a seal password |
-| **MCPify Hub** | https://hub.mcpifyscsr.xyz | community tools, Q&A, AI explainer videos, leaderboard |
-| **MCP endpoint** | `https://mcp.mcpifyscsr.xyz/mcp` | streamable HTTP, no auth; add it to any MCP client |
-| **Live run view** | https://mcp.mcpifyscsr.xyz | every step live + the "tokens & cost saved" counter |
-| **Voice page** | https://voice.mcpifyscsr.xyz | Sahayak voice agent (ElevenLabs) next to a portal |
-| **API** | https://api.mcpifyscsr.xyz/health | Fastify + Postgres |
-| Portal 1: State Scholarship (DEMO) | https://scholarship.mcpifyscsr.xyz | apply (3 pages, OTP, CAPTCHA, upload) + status |
-| Portal 2: University Fees (DEMO) | https://fees.mcpifyscsr.xyz | login, dues, pay (payment stays human) |
-| Portal 3: Student Bus Pass (DEMO) | https://buspass.mcpifyscsr.xyz | renew pass, status; **Sahayak voice button** bottom-right |
-| Portal 4: Demo Bazaar store | https://shop.mcpifyscsr.xyz | track an order, return an item |
-| Demo phone (OTPs) | https://scholarship.mcpifyscsr.xyz/phone | the simulated SMS inbox: read OTPs here |
-| Layout Lab | https://scholarship.mcpifyscsr.xyz/__lab | change the page layout live (M1–M12) to trigger self-repair (needs the lab token) |
+| State Scholarship | https://scholarship.mcpifyscsr.xyz | https://scholarship.mcpifyscsr.xyz/phone |
+| University Fees | https://fees.mcpifyscsr.xyz | https://fees.mcpifyscsr.xyz/phone |
+| Student Bus Pass (Sahayak voice button) | https://buspass.mcpifyscsr.xyz | https://buspass.mcpifyscsr.xyz/phone |
+| Demo Bazaar (shop) | https://shop.mcpifyscsr.xyz | https://shop.mcpifyscsr.xyz/phone |
+| Layout Lab (change the layout live, M1–M12; needs the lab token) | https://scholarship.mcpifyscsr.xyz/__lab | |
 
-> The deployment was built for the hackathon and may be switched off later. Everything also runs on a laptop: see [Run it on your laptop](#run-it-on-your-laptop).
+### Code and deployment
+
+| What | Link |
+|---|---|
+| GitHub repo | https://github.com/RohanNK86/Khaos |
+| CI and deploy runs | https://github.com/RohanNK86/Khaos/actions |
+| Deploy workflow (manual "Run workflow") | https://github.com/RohanNK86/Khaos/actions/workflows/deploy.yml |
+| Repo secrets and variables | https://github.com/RohanNK86/Khaos/settings/variables/actions |
+| GitHub OAuth apps (Hub sign-in) | https://github.com/settings/developers |
+| AWS EC2 instance (Sydney, m7i.large) | https://ap-southeast-2.console.aws.amazon.com/ec2/home?region=ap-southeast-2#InstanceDetails:instanceId=i-01f4db6313df1d669 |
+| AWS Systems Manager (Fleet Manager) | https://ap-southeast-2.console.aws.amazon.com/systems-manager/fleet-manager?region=ap-southeast-2 |
+| AWS billing and credits | https://console.aws.amazon.com/billing/home#/credits |
+| ElevenLabs integrations | https://elevenlabs.io/app/agents/integrations |
+| Domain DNS (gen.xyz) | https://gen.xyz → My Account → My Domains → mcpifyscsr.xyz |
+
+The admin links need the matching logins (GitHub repo admin, AWS account, ElevenLabs, gen.xyz); nothing here is a secret.
+
+### Server access
+
+```powershell
+ssh -i "$env:USERPROFILE\.ssh\mcpify.pem" ubuntu@16.176.117.1
+cd ~/Khaos && ./infra/deploy.sh status
+```
+(macOS / Linux: `ssh -i ~/.ssh/mcpify.pem ubuntu@16.176.117.1`. Or AWS console → EC2 → Connect → Session Manager, then `sudo -iu ubuntu`.) The old `*.16-176-117-1.sslip.io` links no longer work; use only the `mcpifyscsr.xyz` ones.
+
+> The deployment was built for the hackathon and may be switched off later.
 
 ### Demo data (all fictional)
 
@@ -93,6 +155,33 @@ Everything below runs on one AWS EC2 box (Docker Compose + Caddy HTTPS). **All p
 | Bus pass | pass number `BPS-2025-004217` · DOB 2004-08-19 · new period 2026-12-01 to 2027-05-31 · photo: the built-in sample |
 | Demo Bazaar | order `DB-ORD-100245` · mobile 9876543210 · item "Steel water bottle, 1 litre" · reason "Damaged item" |
 | OTPs | open the demo phone page; each OTP is shown there |
+
+## MCPify Hub: the community layer
+
+**Why we built it.** One team can record tools for a few websites. India alone has thousands of portals (every state, university, transport corporation and municipality has its own), and they change all the time. MCPify only scales if **the people who use those websites can share the tools**, keep them working, and help each other. The Hub is where that happens: **one recording, by anyone, helps everyone** who needs the same form.
+
+| | What it does | Why it matters |
+|---|---|---|
+| **Publish** | Anyone records a task and publishes it as a community tool | the long tail of websites gets covered by the people who use them |
+| **Health checks** | Every published tool gets a real dry run on the website; the result is shown on the tool | you can see if a tool works *today* before you trust it |
+| **Verified** | A Hub maintainer verifies tools that pass; **unverified tools can only run as dry runs** (enforced by the API) | nobody can send a form with an untested tool |
+| **Install → My MCP** | Star and install tools into **your personal MCP endpoint** (`https://mcp.mcpifyscsr.xyz/u/<your-key>/mcp`) | your agent gets exactly the tools you chose |
+| **Fixes** | When a site changes, anyone proposes a fix; the author or a maintainer accepts it as a new version | broken tools get repaired by the community, not abandoned |
+| **Request board** | Ask for a tool for a website; whoever builds it earns the credits | builders work on what people actually need |
+| **Credits + leaderboard** | Credits for tools that pass health checks, stars, accepted fixes and answers | rewards real usefulness, not uploads |
+| **Q&A** | Ask how to do something; others answer; "I need this too" votes | non-technical people get help next to the tools |
+| **AI explainer videos** | The **most-voted question (3+ votes)** becomes a short captioned video, made from the community's answers and the tool's real steps | people who don't read long answers can watch 60 seconds |
+| **For website owners** | "Add to my website" turns a community tool into an official one on the owner's site (dashboard → Sites) | owners adopt what the community already built |
+
+**How the AI explainer video is made** ([apps/api/src/hub/explainer.ts](apps/api/src/hub/explainer.ts)): a Hub maintainer clicks *Generate* on the up-next question → Claude Haiku writes a 3–7 scene script **using only the question, the top answers and the tool's steps** (personal details removed; a built-in template is used when no AI key is set) → the scenes are played in headless Chromium and recorded with Playwright into a `.webm` (about 90 s, one Haiku call ≈ $0.001) → the video appears on the question, with captions and an optional read-aloud voice.
+
+| The top-voted question ("4 need this") with its AI explainer playing | Q&A: the most-wanted question gets the video |
+|---|---|
+| ![](docs/screenshots/hub-question-explainer-video.jpg) | ![](docs/screenshots/hub-questions.jpg) |
+| **Community tools with health checks** | **A tool: steps, health check, verified badge** |
+| ![](docs/screenshots/hub-home.jpg) | ![](docs/screenshots/hub-tool.jpg) |
+| **Leaderboard** | **Make a tool guide** |
+| ![](docs/screenshots/hub-leaderboard.jpg) | ![](docs/screenshots/hub-guide.jpg) |
 
 ## The four ways to use it
 
@@ -193,7 +282,7 @@ Claude Desktop / Cursor / any MCP client: add a remote server with URL `https://
 
 **Tools on the server:** 7 portal tools (`scholarship__apply_scholarship`, `scholarship__check_application_status`, `fees__check_dues`, `fees__pay_semester_fee`, `buspass__renew_bus_pass`, `shop__track_order`, `shop__return_item`) and 7 helpers (`mcpify_continue`, `mcpify_get_run`, `mcpify_cancel`, `mcpify_verify_receipt`, `mcpify_radar`, `mcpify_life_event`, `mcpify_cascade_status`). Every portal tool accepts `mcpify_dry_run: true`. Personal endpoint with installed Hub tools: `https://mcp.mcpifyscsr.xyz/u/<your-key>/mcp` (shown on Hub → My MCP).
 
-**Claude in VS Code** applying for the scholarship through the MCPify tools (run on a laptop, so the links say localhost). Claude fills all three pages, then stops and hands the OTP send to the person through the seal page:
+**Claude in VS Code** applying for the scholarship through the MCPify tools (this run was on a laptop copy of the stack, so its two links are blurred; the deployed MCP endpoint behaves the same). Claude fills all three pages, then stops and hands the OTP send to the person through the seal page:
 
 ![Claude Code in VS Code calling scholarship__apply_scholarship and pausing for the Human Seal](docs/screenshots/claude-vscode-apply.png)
 
@@ -207,7 +296,7 @@ Claude Desktop / Cursor / any MCP client: add a remote server with URL `https://
 MCPIFY_DEMO_ORIGINS=https://scholarship.mcpifyscsr.xyz,https://fees.mcpifyscsr.xyz,https://buspass.mcpifyscsr.xyz,https://shop.mcpifyscsr.xyz \
 MCPIFY_API_BASE=https://api.mcpifyscsr.xyz pnpm --filter @mcpify/extension build
 ```
-Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → `apps/extension/dist`. Open a portal and click the MCPify icon to open the side panel. (A plain `pnpm build:web` builds it for localhost.)
+Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → `apps/extension/dist`. Open a portal and click the MCPify icon to open the side panel. (A plain `pnpm build:web` builds it for a laptop copy of the stack.)
 
 What to show: **Tools** for the open site (with step counts and "sends: asks you first"), **Dry run** and **Network guard** switches, **Ask about this site** (*"What documents do I need?"*), the site **FAQ**, **Radar** (*"What you may be owed"* from details saved on the device), **Chat** (*"check the status of SSP-2026-000124"*), and **Settings** → saved details in a PIN-locked vault on the device (never sent to our server).
 
@@ -268,8 +357,10 @@ Fallbacks: if a live part stalls for more than 10 s, play the recorded clip; eve
 | ![](docs/screenshots/hub-home.jpg) | ![](docs/screenshots/hub-tool.jpg) | ![](docs/screenshots/hub-guide.jpg) |
 | **Q&A** | **AI explainer video on a question** | **Websites** |
 | ![](docs/screenshots/hub-questions.jpg) | ![](docs/screenshots/hub-question.jpg) | ![](docs/screenshots/hub-sites.jpg) |
-| **Request board** | **Leaderboard** | |
-| ![](docs/screenshots/hub-requests.jpg) | ![](docs/screenshots/hub-leaderboard.jpg) | |
+| **Request board** | **Leaderboard** | **Publish a tool** |
+| ![](docs/screenshots/hub-requests.jpg) | ![](docs/screenshots/hub-leaderboard.jpg) | ![](docs/screenshots/hub-publish.jpg) |
+| **Sign in (GitHub)** | **AI explainer playing** | |
+| ![](docs/screenshots/hub-login.jpg) | ![](docs/screenshots/hub-question-explainer-video.jpg) | |
 </details>
 
 <details open><summary><b>Demo portals</b> (fictional)</summary>
@@ -470,7 +561,7 @@ Only runs started through MCP count (not watchdog checks); the counter resets wh
 | AI | Claude Haiku 5.5 (`claude-haiku-5-5`) through `packages/llm` (Claude API or Amazon Bedrock) |
 | Clients | ElevenLabs Agents (voice), n8n + Telegram Bot API, WhatsApp (docs/WHATSAPP.md) |
 | Web | Next.js dashboard + Hub, WebAuthn passkeys (Human Seal), GitHub OAuth (Hub sign-in) |
-| Infra | AWS EC2 (one t3.large), Docker Compose, Caddy (automatic HTTPS, wildcard domain), GitHub Actions CI → CD via OIDC + SSM Run Command |
+| Infra | AWS EC2 (one **m7i.large**, Sydney ap-southeast-2), Docker Compose, Caddy (automatic HTTPS, wildcard domain), GitHub Actions CI → CD via OIDC + SSM Run Command |
 
 ## Run it on your laptop
 
@@ -486,12 +577,7 @@ pnpm demo                       # API :4000, portals :5101-5104, MCP server :410
 pnpm --filter @mcpify/dashboard dev   # dashboard + Hub on :3000
 ```
 
-| URL | What |
-|---|---|
-| http://localhost:4100 | live run view + savings counter |
-| http://localhost:4100/mcp | MCP endpoint (Claude Code in this repo picks it up from `.mcp.json`) |
-| http://localhost:3000 | dashboard; Hub at http://localhost:3000/hub |
-| http://localhost:5101 · 5102 · 5103 · 5104 | scholarship · fees · bus pass · Demo Bazaar; `/phone` shows OTPs, `/__lab` changes the layout |
+`pnpm demo` starts the API (port 4000), the MCP server and live run view (port 4100), and the four portals (ports 5101–5104); the dashboard and Hub run on port 3000. Claude Code inside this repo finds the local MCP server through `.mcp.json`. On every portal, `/phone` shows the demo OTPs and `/__lab` changes the layout.
 
 - Reset before a rehearsal: `pnpm demo:reset` (tools back to v1, portals cleared).
 - Fill the Hub with demo community data: `pnpm --filter @mcpify/api hub:demo`.
@@ -501,7 +587,7 @@ pnpm --filter @mcpify/dashboard dev   # dashboard + Hub on :3000
 
 ## Deploy your own (AWS)
 
-Full guide: [infra/README.md](infra/README.md). In short: one EC2 instance (Ubuntu 24.04, t3.large, 30 GB), an Elastic IP, a wildcard DNS record `*.<domain>` → the IP (or use `<ip-with-dashes>.sslip.io`), then on the box:
+Full guide: [infra/README.md](infra/README.md). In short: one EC2 instance (Ubuntu 24.04; ours is an **m7i.large**, a t3.large also works; 30 GB disk), an Elastic IP, a wildcard DNS record `*.<domain>` → the IP (or use `<ip-with-dashes>.sslip.io`), then on the box:
 
 ```bash
 git clone https://github.com/RohanNK86/Khaos.git && cd Khaos
@@ -515,7 +601,6 @@ Day to day: `./infra/deploy.sh reset | hub-demo | repoint | logs | update | down
 
 The sections below are generated from the code by the wHACKiest README tool. Deeper docs: [How it works](docs/HOW-IT-WORKS.md) · [Contracts](docs/01-CONTRACTS.md) · [Architecture](docs/00-ARCHITECTURE.md) · [Demo](docs/DEMO.md) · [Telegram](docs/TELEGRAM.md) · [WhatsApp](docs/WHATSAPP.md) · [Status](docs/STATUS.md).
 
-<!-- whackiest:begin architecture -->
 ## Architecture
 
 Internal dependencies between workspace packages (arrow = "imports"). `@mcpify/contracts` is imported by almost every package, so it is left out of the graph.
@@ -579,10 +664,10 @@ flowchart LR
 
 | Component | Path | What it does |
 |---|---|---|
-| **@mcpify/api** | `apps/api` | Fastify 5 + Drizzle (Postgres) API at `http://localhost:4000` (env `API_PORT`). Implements every endpoint of `docs/01-CONTRACTS.md` §11, runs tools server-side (Playwright), issues signed receipts, and proxies agent steps to Claude. |
+| **@mcpify/api** | `apps/api` | Fastify 5 + Drizzle (Postgres) API at `https://api.mcpifyscsr.xyz` (port 4000) (env `API_PORT`). Implements every endpoint of `docs/01-CONTRACTS.md` §11, runs tools server-side (Playwright), issues signed receipts, and proxies agent steps to Claude. |
 | **@mcpify/dashboard** | `apps/dashboard` | — |
 | **@mcpify/extension** | `apps/extension` | MCPify in the user's own tab (Chrome MV3) |
-| **@mcpify/mcp-server** | `apps/mcp-server` | Remote MCP server (streamable HTTP, stateless) at `http://localhost:4100/mcp` (env `MCP_PORT`), plus a **live run view** at `http://localhost:4100/`. It is a thin client of the MCPify API (`API_URL`, default `http://localhost:4000`, see `apps/api`): the API owns tools, runs,… |
+| **@mcpify/mcp-server** | `apps/mcp-server` | Remote MCP server (streamable HTTP, stateless) at `https://mcp.mcpifyscsr.xyz/mcp` (port 4100) (env `MCP_PORT`), plus a **live run view** at `https://mcp.mcpifyscsr.xyz` (same port). It is a thin client of the MCPify API (`API_URL`; on the server `http://api:4000`, see `apps/api`): the API owns tools, runs,… |
 | **@mcpify/portals** | `apps/portals` | Demo portals |
 | **@mcpify/recorder** | `apps/recorder` | Record a task once |
 | **@mcpify/voice** | `apps/voice` | Sahayak voice client (C13 prep) |
@@ -595,7 +680,6 @@ flowchart LR
 | **@mcpify/llm** | `packages/llm` | The only place that calls Claude (Claude Haiku 5.5). `LLM_PROVIDER=bedrock` (default; Mantle client, `AWS_REGION`, `BEDROCK_MODEL_ID`) or `anthropic` (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL_ID`). |
 | **@mcpify/repair** | `packages/repair` | Verified Selective Repair (C12) |
 | **@mcpify/storage** | `packages/storage` | — |
-<!-- whackiest:end architecture -->
 
 <!-- whackiest:begin configuration -->
 ## Configuration
@@ -629,7 +713,6 @@ pnpm test
 **Model identifiers referenced in code:** `claude-haiku-5-5`, `anthropic.claude-haiku-5-5`, `llamaindex`
 <!-- whackiest:end models -->
 
-<!-- whackiest:begin commands -->
 ## Commands
 
 | Command | Runs |
@@ -643,7 +726,7 @@ pnpm test
 | `pnpm demo` | `pnpm build:web && pnpm --parallel --filter @mcpify/api --filter @mcpify/portals --filter …` |
 | `pnpm api` | `pnpm --filter @mcpify/api dev` |
 | `pnpm build:web` | `pnpm --filter @mcpify/agent-ready build && pnpm --filter @mcpify/extension build` |
-| `pnpm tunnel` | `cloudflared tunnel --url http://localhost:4100 --http-host-header localhost:4100` |
+| `pnpm tunnel` | Cloudflare quick tunnel to the local MCP server (port 4100) |
 | `pnpm whatsapp` | `node scripts/whatsapp.mjs` |
 | `pnpm telegram` | `node scripts/whatsapp.mjs` |
 | `pnpm voice:up` | `pnpm --filter @mcpify/voice voice:up` |
@@ -654,7 +737,6 @@ pnpm test
 | `pnpm commit:suggest` | `node tools/whackiest/commit.mjs suggest` |
 | `pnpm readme:generate` | `node tools/whackiest/readme.mjs` |
 | `pnpm test:whackiest` | `node --test "tools/whackiest/test/*.test.mjs"` |
-<!-- whackiest:end commands -->
 
 <!-- whackiest:begin integrations -->
 ## Integrations
@@ -710,12 +792,11 @@ tools/
 ```
 <!-- whackiest:end structure -->
 
-<!-- whackiest:begin features -->
 ## Features
 
-- **api**: Fastify 5 + Drizzle (Postgres) API at `http://localhost:4000` (env `API_PORT`). Implements every endpoint of `docs/01-CONTRACTS.md` §11, runs tools server-side (Playwright), issues signed receipts, and proxies agent steps to Claude.
+- **api**: Fastify 5 + Drizzle (Postgres) API at `https://api.mcpifyscsr.xyz` (port 4000) (env `API_PORT`). Implements every endpoint of `docs/01-CONTRACTS.md` §11, runs tools server-side (Playwright), issues signed receipts, and proxies agent steps to Claude.
 - **extension**: MCPify in the user's own tab (Chrome MV3)
-- **mcp-server**: Remote MCP server (streamable HTTP, stateless) at `http://localhost:4100/mcp` (env `MCP_PORT`), plus a **live run view** at `http://localhost:4100/`. It is a thin client of the MCPify API (`API_URL`, default `http://localhost:4000`, see `apps/api`): the API owns tools, runs,…
+- **mcp-server**: Remote MCP server (streamable HTTP, stateless) at `https://mcp.mcpifyscsr.xyz/mcp` (port 4100) (env `MCP_PORT`), plus a **live run view** at `https://mcp.mcpifyscsr.xyz` (same port). It is a thin client of the MCPify API (`API_URL`; on the server `http://api:4000`, see `apps/api`): the API owns tools, runs,…
 - **portals**: Demo portals
 - **recorder**: Record a task once
 - **voice**: Sahayak voice client (C13 prep)
@@ -726,7 +807,6 @@ tools/
 - **engine**: The verified engine
 - **llm**: The only place that calls Claude (Claude Haiku 5.5). `LLM_PROVIDER=bedrock` (default; Mantle client, `AWS_REGION`, `BEDROCK_MODEL_ID`) or `anthropic` (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL_ID`).
 - **repair**: Verified Selective Repair (C12)
-<!-- whackiest:end features -->
 
 <!-- whackiest:begin problem -->
 ## Problem statement

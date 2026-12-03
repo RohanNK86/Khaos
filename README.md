@@ -42,7 +42,7 @@
 | **Runtime** | Node.js 22 |
 | **Components** | 16 workspace packages |
 | **Tests** | 73 test files (Vitest, Playwright) |
-| **Problem statement** | `PRODUCT.md` |
+| **Problem statement** | `README.md#problem` |
 <!-- whackiest:end glance -->
 
 <a id="problem"></a>
@@ -706,37 +706,6 @@ tools/
 ```
 <!-- whackiest:end structure -->
 
-<!-- whackiest:begin problem -->
-## Problem statement
-
-#### Platform
-
-web
-
-#### Users
-Everyone who has to fill forms on websites that have no API, mainly ordinary end users on their own laptop
-(students, families, job seekers) using the MCPify Chrome extension side panel next to the website. Other audiences:
-site owners (owner dashboard), the community that builds tools (MCPify Hub), AI agents (MCP), and hackathon judges
-watching the demo (wHACKiest 2026, team khaos).
-
-#### Product Purpose
-MCPify turns a website that has no API into verified tools: a person records a task once, MCPify compiles it into a
-tool contract (steps, risk class, checks), and agents, a voice assistant, WhatsApp, the browser extension, or the site
-itself run it. Success: the form gets filled correctly and safely, the person stays in control of every send, and a
-site redesign is repaired or stopped safely instead of silently breaking.
-
-#### Positioning
-Verified, deterministic form automation for legacy websites: every step is checked before and after, the final submit
-always needs the person (Human Seal, or "Confirm and send" in the extension), no AI runs inside the run loop (about
-0.7 s per run, 0 model calls), and self-repair handles redesigns. Works on any website with forms; government portals
-are the running example.
-
-#### Operating Context
-- The extension is a Chrome MV3 **side panel** (about 360–420 px wide) next to the live website in the same tab.
-
-…full text in `PRODUCT.md`.
-<!-- whackiest:end problem -->
-
 <!-- whackiest:begin features -->
 ## Features
 
@@ -764,4 +733,4 @@ are the running example.
 | Member | Rohan N Karadigudd |
 | Member | Subhash Kashyap K H |
 
-<!-- whackiest:meta profile=69bf3122f8df generator=v1 · sections between whackiest:begin/end markers are regenerated; edit outside them, or delete a section's markers to own it -->
+<!-- whackiest:meta profile=489cfc896f56 generator=v1 · sections between whackiest:begin/end markers are regenerated; edit outside them, or delete a section's markers to own it -->

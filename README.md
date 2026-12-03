@@ -136,6 +136,8 @@ Shorter ones:
 
 Telegram is just one more MCP client. The bot is a 4-step **n8n** workflow ("MCPify Sahayak (Telegram)", published):
 
+![The n8n workflow: Telegram Trigger, Accept text messages, AI Agent (Claude Haiku, Memory, MCPify MCP tool), Deliver reply](docs/screenshots/n8n-workflow.png)
+
 ```mermaid
 flowchart LR
   T[Telegram Trigger<br/>updates: message] --> F[Accept text messages<br/>If: message.text exists]

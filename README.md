@@ -1,4 +1,6 @@
-# MCPify [<ins>video</ins>](https://drive.google.com/file/d/1DbzeV0MhPv2SNtR36w7yzflD7V4kgddS/view?usp=sharing)
+# MCPify
+
+**Watch video:** [here](https://drive.google.com/file/d/1DbzeV0MhPv2SNtR36w7yzflD7V4kgddS/view?usp=sharing)
 
 **Turn any legacy website into safe, verified MCP tools that AI agents, voice assistants and chat bots can use.**
 *Build your site for humans; MCPify makes it agent-ready.*
